@@ -30,17 +30,10 @@ for arch in arm64 x86_64; do
     swiftc -O -target "$arch-apple-macos13.0" -import-objc-header Sources/Idle.h Sources/*.swift -o ".build/$arch"
 done
 lipo -create .build/arm64 .build/x86_64 -output "$app/Contents/MacOS/$name"
-identity=${SIGN_IDENTITY:--}
-codesign --force --options runtime --sign "$identity" "$app"
+codesign --force --options runtime --sign - "$app"
 codesign --verify --strict "$app"
 ln -s /Applications "$stage/Applications"
 dmg=".build/$name.dmg"
 hdiutil create -ov -fs HFS+ -format UDZO -volname "$name" -srcfolder "$stage" "$dmg"
-if [[ "$identity" != "-" ]]; then
-    codesign --timestamp --sign "$identity" "$dmg"
-    xcrun notarytool submit "$dmg" --keychain-profile "${NOTARY_PROFILE:?}" --wait
-    xcrun stapler staple "$dmg"
-    xcrun stapler validate "$dmg"
-fi
 hdiutil verify "$dmg"
 (cd .build && shasum -a 256 "$name.dmg" > "$name.dmg.sha256")
