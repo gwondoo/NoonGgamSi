@@ -17,6 +17,11 @@ struct BreakClock {
         phase = next
         end = now + Double(next == .rest ? rest : next == .paused ? 3600 : work)
     }
+    mutating func snooze(_ now: Double) {
+        guard phase == .rest else { return }
+        start(now)
+        end = now + 300
+    }
     mutating func delay() { if phase == .work { end += 300 } }
     mutating func escape(_ now: Double, down: Bool) {
         if phase == .rest { held = down ? (held ?? now) : nil }

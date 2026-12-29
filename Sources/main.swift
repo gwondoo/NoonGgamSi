@@ -20,6 +20,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var covers = [Cover]()
     var blockers = Set<String>()
     var timer: Timer?
+    var timeLabel = ""
+    let version = Bundle.main.object(forInfoDictionaryKey: "NGSVersion") as? String ?? "dev"
+    let project = "https://github.com/gwondoo/NoonGgamSwi"
+    let prompts = [tr("잠시 먼 곳을 바라보세요.","Look into the distance."),
+                   tr("잠깐 눈을 감아 보세요.","Close your eyes for a moment."),
+                   tr("지금은 눈깜쉬 시간이에요.","Give your eyes a little rest.")]
+    var promptIndex = 0
     var now: Double { ProcessInfo.processInfo.systemUptime }
     var warning = NSPanel(contentRect: NSRect(x: 0,y: 0,width: 310,height: 56),
                           styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
@@ -48,6 +55,11 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard !self.covers.isEmpty else { return e }
             if (e.type == .keyDown || e.type == .keyUp) && e.keyCode == 53 && !e.isARepeat {
                 self.clock.escape(self.now,down:e.type == .keyDown)
+            }
+            if e.type == .keyDown && e.keyCode == 53 && !e.isARepeat &&
+                e.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.option] {
+                self.clock.snooze(self.now)
+                self.update()
             }
             return nil
         }
@@ -90,8 +102,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.backgroundColor = NSColor.black.withAlphaComponent(0.96)
             w.isOpaque = false
             let hold = clock.strict ? 5 : 2
-            let prompt = NSTextField(labelWithString:tr("잠시 먼 곳을 바라보세요.","Look into the distance."))
-            let hint = NSTextField(labelWithString:tr("Esc를 \(hold)초 눌러 건너뛰기","Hold Esc for \(hold)s to skip"))
+            let prompt = NSTextField(labelWithString:prompts[promptIndex])
+            let hint = NSTextField(labelWithString:tr("Esc를 \(hold)초 눌러 건너뛰기   ·   ⌥ Esc  5분 미루기","Hold Esc for \(hold)s to skip   ·   ⌥ Esc  Snooze 5 min"))
             let stack = NSStackView(views:[w.count,prompt,hint])
             stack.orientation = .vertical
             stack.alignment = .centerX
@@ -139,6 +151,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             prefs.set(0,forKey:"seconds")
         }
         if old != clock.completed {
+            promptIndex = (promptIndex + 1) % prompts.count
+            if prefs.bool(forKey:"sound") { NSSound(named:"Glass")?.play() }
             prefs.set(prefs.integer(forKey:"count")+1,forKey:"count")
             prefs.set(prefs.integer(forKey:"seconds")+clock.rest,forKey:"seconds")
         }
@@ -159,15 +173,17 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             bar.button?.image = NSImage(systemSymbolName:icon,accessibilityDescription:icon)
         }
         let timerText = String(format:"%02d:%02d",left/60,left%60)
-        bar.button?.title = clock.phase == .away ? "" : " " + timerText
+        timeLabel = " " + timerText
+        let title = clock.phase == .away || prefs.bool(forKey:"iconOnly") ? "" : timeLabel
+        if bar.button?.title != title { bar.button?.title = title }
         if menu.numberOfItems > 0 { menu.item(at:0)?.title = status }
     }
 
     var status: String {
         switch clock.phase {
         case .away: return tr("자리 비움","Away")
-        case .paused: return tr("재개까지","Resuming in") + (bar.button?.title ?? "")
-        default: return tr("다음 휴식까지","Next break in") + (bar.button?.title ?? "")
+        case .paused: return tr("재개까지","Resuming in") + timeLabel
+        default: return tr("다음 휴식까지","Next break in") + timeLabel
         }
     }
 
@@ -206,9 +222,35 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = add(tr("10초 전 알림","10-second warning"),"alert",prefs.bool(forKey:"alert"))
         _ = add(tr("자리 비움 감지","Detect inactivity"),"idle",prefs.bool(forKey:"idle"))
         _ = add(tr("Esc 5초 길게 누르기","Require 5-second Esc hold"),"strict",clock.strict)
+        _ = add(tr("휴식 종료 효과음","Play sound after break"),"sound",prefs.bool(forKey:"sound"))
+        _ = add(tr("메뉴 막대에 아이콘만 표시","Show icon only"),"iconOnly",prefs.bool(forKey:"iconOnly"))
         _ = add(tr("로그인 시 실행","Launch at login"),"login",SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
+        _ = add(tr("타이머 및 표시 설정 초기화","Reset timer and display settings"),"reset")
+        _ = add(tr("업데이트 확인…","Check for updates…"),"updates")
+        _ = add(tr("눈깜쉬 정보","About NoonGgamSwi") + " · " + version,"about")
         _ = add(tr("눈깜쉬 종료","Quit NoonGgamSwi"),"quit")
+    }
+
+    func checkUpdates() {
+        let url = URL(string:"https://api.github.com/repos/gwondoo/NoonGgamSwi/releases/latest")!
+        URLSession.shared.dataTask(with:URLRequest(url:url,timeoutInterval:10)) { data,_,_ in
+            let info = try? JSONSerialization.jsonObject(with:data ?? Data()) as? [String:Any]
+            let tag = info?["tag_name"] as? String
+            DispatchQueue.main.async {
+                guard self.covers.isEmpty else { return }
+                let alert = NSAlert()
+                alert.messageText = tr("눈깜쉬 업데이트","NoonGgamSwi updates")
+                alert.informativeText = tr("현재 버전","Installed") + "  " + self.version + "\n" +
+                    (tag.map { tr("최신 정식 버전","Latest stable") + "  " + $0 } ??
+                     tr("최신 버전을 확인할 수 없습니다.","Could not check the latest version."))
+                alert.addButton(withTitle:tr("닫기","Close"))
+                alert.addButton(withTitle:tr("릴리즈 보기","View releases"))
+                if alert.runModal() == .alertSecondButtonReturn {
+                    self.ws.open(URL(string:self.project + "/releases")!)
+                }
+            }
+        }.resume()
     }
 
     @objc func action(_ sender:NSMenuItem) {
@@ -219,6 +261,16 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "pause": clock.start(now,.paused)
         case "resume": clock.start(now)
         case "delay": clock.delay()
+        case "about":
+            ws.open(URL(string:project)!)
+        case "updates":
+            checkUpdates()
+        case "reset":
+            for key in ["work","rest","idle","idleLimit","alert","strict","sound","iconOnly"] {
+                prefs.removeObject(forKey:key)
+            }
+            clock = BreakClock()
+            clock.start(now)
         case "login":
             let service = SMAppService.mainApp
             do {
@@ -229,7 +281,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
                 }
             } catch { NSAlert(error:error).runModal() }
-        case "alert","idle","strict":
+        case "alert","idle","strict","sound","iconOnly":
             prefs.set(!prefs.bool(forKey:key),forKey:key)
             clock.strict = prefs.bool(forKey:"strict")
         default:
