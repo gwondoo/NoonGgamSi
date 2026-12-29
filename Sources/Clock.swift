@@ -1,0 +1,41 @@
+import Foundation
+
+struct BreakClock {
+    enum Phase { case work, rest, paused, away }
+    var work = 1200
+    var rest = 20
+    var strict = false
+    private(set) var phase = Phase.work
+    private(set) var end: Double = 0
+    private(set) var held: Double?
+    private(set) var completed = 0
+
+    func left(_ now: Double) -> Int { max(0, Int(ceil(end - now))) }
+    mutating func start(_ now: Double, _ next: Phase = .work) {
+        held = nil
+        phase = next
+        end = now + Double(next == .rest ? rest : next == .paused ? 3600 : work)
+    }
+    mutating func delay() { if phase == .work { end += 300 } }
+    mutating func escape(_ now: Double, down: Bool) {
+        if phase == .rest { held = down ? (held ?? now) : nil }
+    }
+    mutating func tick(_ now: Double, idle: Double = 0) {
+        if phase == .rest {
+            if now >= end {
+                completed += 1
+                start(now)
+            } else if let held, now - held >= (strict ? 5 : 2) {
+                start(now)
+            }
+        } else if phase == .paused {
+            if now >= end { start(now) }
+        } else if idle >= Double(rest) {
+            start(now, .away)
+        } else if phase == .away {
+            start(now)
+        } else if now >= end {
+            start(now, .rest)
+        }
+    }
+}
