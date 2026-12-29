@@ -10,6 +10,11 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     for (ratio,value) in [(1.0,1.0),(0.75,0.82),(0.5,0.66),(0.25,0.36),(0.05,0.14),(0.0,0.08)] {
         precondition(abs(MenuEyes.openness(ratio)-value) < 0.00001)
     }
+    let frames = (0...80).map { MenuEyes.restOpenness(secondsLeft:20 - Double($0)/4, reduceMotion:false) }
+    precondition(frames.prefix(69).allSatisfy { $0 == 0 })
+    precondition(frames[74] == 0.5 && frames.last == 1)
+    precondition(zip(frames,frames.dropFirst()).allSatisfy { $0 <= $1 })
+    precondition(MenuEyes.restOpenness(secondsLeft:0.1,reduceMotion:true) == 0)
     for size in [16,18,22,16] {
         let selection = NSMenuItem()
         selection.representedObject = "menuSize:\(size)"
@@ -48,14 +53,16 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
         NSGraphicsContext.restoreGraphicsState()
         try! image.representation(using:.png,properties:[:])!.write(to: URL(fileURLWithPath:path))
     }
-    precondition(delegate.eyeFrame == 0 && delegate.covers.allSatisfy { $0.face.image != nil })
+    let reduced = delegate.ws.accessibilityDisplayShouldReduceMotion
+    precondition(reduced ? delegate.eyeFrame == 0 : (1...23).contains(delegate.eyeFrame))
+    precondition(delegate.coverImage != nil && delegate.covers.allSatisfy { $0.face.image === delegate.coverImage })
     print("Visible and key:",delegate.covers.map { ($0.isVisible,$0.isKeyWindow) })
     if !delegate.covers.allSatisfy({ $0.isVisible }) || delegate.covers.first?.isKeyWindow != true { exit(2) }
 }
 DispatchQueue.main.asyncAfter(deadline:.now()+4.9) {
     precondition(delegate.covers.isEmpty && delegate.clock.completed == 1)
     precondition(delegate.eyeTimer == nil && delegate.eyeFrame == 24)
-    print("Menu sizes, closed eyes and wake animation passed")
+    print("Menu sizes, gradual reopening and work transition passed")
     let center = NotificationCenter()
     let sleep = Notification.Name("testSleep")
     let wake = Notification.Name("testWake")

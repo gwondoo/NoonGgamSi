@@ -13,6 +13,12 @@ enum MenuEyes {
         return 1
     }
 
+    static func restOpenness(secondsLeft: Double, reduceMotion: Bool) -> Double {
+        guard !reduceMotion else { return 0 }
+        let t = min(1, max(0, 1 - secondsLeft / 3))
+        return t * t * (3 - 2 * t)
+    }
+
     static func image(_ value: Double, size: CGFloat) -> NSImage {
         let o = (value * 24).rounded() / 24
         let image = NSImage(size: NSSize(width:size, height:size), flipped:false) { _ in
@@ -53,19 +59,20 @@ enum MenuEyes {
 extension App {
     func updateEyes() {
         let phase = clock.phase
-        let remaining = max(0, clock.end - now) / Double(clock.work)
-        let target = phase == .work ? MenuEyes.openness(remaining) : 0
-        if phase != lastPhase || ws.accessibilityDisplayShouldReduceMotion {
-            let previous = lastPhase
+        let left = max(0, clock.end - now)
+        let reduced = ws.accessibilityDisplayShouldReduceMotion
+        let target: Double
+        switch phase {
+        case .work: target = MenuEyes.openness(left / Double(clock.work))
+        case .rest: target = MenuEyes.restOpenness(secondsLeft:left, reduceMotion:reduced)
+        default: target = 0
+        }
+        if phase != lastPhase || reduced {
             lastPhase = phase
             eyeTimer?.invalidate()
             eyeTimer = nil
-            if !ws.accessibilityDisplayShouldReduceMotion {
-                if phase == .rest {
-                    animateEyes([(0.35,0)])
-                } else if previous == .rest && phase == .work {
-                    animateEyes([(0.18,0),(0.70,target),(0.11,0.05),(0.22,target)])
-                }
+            if !reduced && phase == .rest && left > 3 {
+                animateEyes([(0.35,0)])
             }
         }
         if eyeTimer == nil { drawEyes(target) }
