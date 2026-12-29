@@ -35,12 +35,15 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     var layoutRefresh: DispatchWorkItem?
     var displayedSeconds: Int?
     var timer: Timer?
+    private var repeatingDeadline: Double?
     var eyeTimer: Timer?
     var eyeFrame = -2
     var cachedSize: CGFloat = 0
     var eyeImages = [Int:NSImage]()
     private var eventMonitor: Any?
     private var menuOpen = false
+    private var visibilityObservation: NSKeyValueObservation?
+    private var itemHidden = false
     private var nextIdleCheck: Double = 0
     var lastPhase: BreakClock.Phase?
     var coverImage: NSImage?
@@ -75,6 +78,17 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             }
         }
         bar.menu = menu
+        // A single window's occlusion state cannot describe all menu bar replicas.
+        itemHidden = !bar.isVisible
+        visibilityObservation = bar.observe(\.isVisible, options: [.new]) { [weak self] _, _ in
+            guard let self else { return }
+            let hidden = !self.bar.isVisible
+            guard hidden != self.itemHidden else { return }
+            self.itemHidden = hidden
+            if !hidden { self.eyeFrame = -2 }
+            self.timer?.invalidate()
+            self.update()
+        }
         menu.delegate = self
         for (a,b,key) in [(NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,"sleep"),
                           (NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,"screen"),
@@ -144,24 +158,27 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
 
     private func scheduleTicks() {
         // With no visible clock, sleep until the next observable change.
-        if !menuOpen && prefs.bool(forKey:"iconOnly") && (clock.phase == .paused || clock.phase == .work) {
+        if !menuOpen && (itemHidden || prefs.bool(forKey:"iconOnly")) && (clock.phase == .paused || clock.phase == .work) {
             let time = now
             var delay = clock.end - time
             if clock.phase == .work {
                 if prefs.bool(forKey:"idle") { delay = min(delay,nextIdleCheck - time) }
                 let left = clock.left(time)
                 if left > 10 && prefs.bool(forKey:"alert") { delay = min(delay,clock.end - time - 10) }
-                // Frames are monotonic. Find the next whole-second change without polling.
-                var low = 1, high = max(1,left)
-                let frame = Int((MenuEyes.openness((clock.end-time)/Double(clock.work))*24).rounded())
-                while low < high {
-                    let mid = (low + high) / 2
-                    let value = MenuEyes.openness(Double(left-mid)/Double(clock.work))
-                    if Int((value*24).rounded()) == frame { low = mid + 1 } else { high = mid }
+                if !itemHidden {
+                    // Frames are monotonic. Find the next whole-second change without polling.
+                    var low = 1, high = max(1,left)
+                    let frame = Int((MenuEyes.openness((clock.end-time)/Double(clock.work))*24).rounded())
+                    while low < high {
+                        let mid = (low + high) / 2
+                        let value = MenuEyes.openness(Double(left-mid)/Double(clock.work))
+                        if Int((value*24).rounded()) == frame { low = mid + 1 } else { high = mid }
+                    }
+                    delay = min(delay,clock.end - time - Double(left-low))
                 }
-                delay = min(delay,clock.end - time - Double(left-low))
             }
             timer?.invalidate()
+            repeatingDeadline = nil
             let tick = Timer(timeInterval:max(0.05,delay),repeats:false) { [weak self] _ in
                 self?.timer = nil
                 self?.update()
@@ -172,10 +189,17 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             return
         }
         let interval = clock.phase == .rest ? 0.25 : 1.0
-        guard timer?.timeInterval != interval || timer?.isValid != true else { return }
+        if timer?.isValid == true, timer?.timeInterval == interval, repeatingDeadline == clock.end { return }
+        repeatingDeadline = clock.end
         timer?.invalidate()
-        let tick = Timer(timeInterval:interval,repeats:true) { [weak self] _ in self?.update() }
-        tick.fireDate = Date(timeIntervalSinceNow:interval)
+        let tick = Timer(timeInterval:interval,repeats:true) { [weak self] _ in
+            self?.refreshTick()
+        }
+        // Resuming between seconds must not shift the countdown or the warning.
+        let remaining = clock.end - now
+        let align = clock.phase == .work || clock.phase == .paused
+        let first = align ? max(0.001,remaining - ceil(remaining) + 1) : interval
+        tick.fireDate = Date(timeIntervalSinceNow:first)
         tick.tolerance = 0.04
         timer = tick
         RunLoop.main.add(tick,forMode:.common)
@@ -264,6 +288,25 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         covers.removeAll()
     }
 
+    // Only the repeating countdown uses this path. Transitions always run the full update.
+    func refreshTick() {
+        let time = now
+        let left = clock.left(time)
+        guard (clock.phase == .work || clock.phase == .paused), left > 10,
+              blockers.isEmpty, !menuOpen, !itemHidden, !pendingUpdate,
+              clock.phase == .paused || time < nextIdleCheck,
+              Date() < dayBoundary, !prefs.bool(forKey:"iconOnly") else {
+            update()
+            return
+        }
+        if clock.phase == .work { updateEyes() }
+        if displayedSeconds != left {
+            displayedSeconds = left
+            timeLabel = BreakClock.label(left)
+            bar.button?.title = timeLabel
+        }
+    }
+
     func update() {
         guard blockers.isEmpty else { return }
         let time = now
@@ -318,11 +361,12 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
                 w.count.stringValue = String(left)
             }
         } else if !covers.isEmpty { hide() }
+        if itemHidden && !menuOpen && covers.isEmpty { return }
         updateEyes()
         let showTime = clock.phase != .away && !prefs.bool(forKey:"iconOnly")
         if (showTime || menuOpen) && displayedSeconds != left {
             displayedSeconds = left
-            timeLabel = String(format:" %02d:%02d",left/60,left%60)
+            timeLabel = BreakClock.label(left)
         }
         let title = showTime ? timeLabel : ""
         if bar.button?.title != title { bar.button?.title = title }
@@ -351,7 +395,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     func menuNeedsUpdate(_ menu: NSMenu) {
         let left = clock.left(now)
         displayedSeconds = left
-        timeLabel = String(format:" %02d:%02d",left/60,left%60)
+        timeLabel = BreakClock.label(left)
         refreshDay()
         menu.removeAllItems()
         func add(_ title:String,_ key:String = "",_ checked:Bool = false,_ parent:NSMenu? = nil) -> NSMenuItem {

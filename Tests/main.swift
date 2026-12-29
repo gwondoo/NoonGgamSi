@@ -74,3 +74,8 @@ for strict in [false,true] {
     precondition(keys.phase == .work && keys.completed == 0)
 }
 print("Esc timing checks passed")
+
+for seconds in 0...7200 {
+    precondition(BreakClock.label(seconds) == String(format:" %02d:%02d",seconds/60,seconds%60))
+}
+print("Countdown formatting passed")

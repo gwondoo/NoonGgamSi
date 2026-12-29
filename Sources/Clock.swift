@@ -11,6 +11,14 @@ struct BreakClock {
     private(set) var held: Double?
     private(set) var completed = 0
 
+    private static let pairs = (0..<100).map { $0 < 10 ? "0" + String($0) : String($0) }
+
+    static func label(_ seconds: Int) -> String {
+        let minutes = seconds / 60
+        let prefix = minutes < pairs.count ? pairs[minutes] : String(minutes)
+        return " " + prefix + ":" + pairs[seconds % 60]
+    }
+
     func left(_ now: Double) -> Int { max(0, Int(ceil(end - now))) }
     mutating func start(_ now: Double, _ next: Phase = .work) {
         held = nil

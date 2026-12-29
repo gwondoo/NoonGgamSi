@@ -165,7 +165,28 @@ DispatchQueue.main.asyncAfter(deadline:.now()+4.9) {
     delegate.covers[0].snooze.performClick(nil)
     precondition(delegate.covers.isEmpty && delegate.clock.left(delegate.now) == 300)
     print("Esc, Option-Esc and snooze button passed")
-    app.terminate(nil)
+    delegate.prefs.set(false,forKey:"iconOnly")
+    delegate.prefs.set(true,forKey:"alert")
+    delegate.clock.work = 60
+    delegate.clock.start(delegate.now)
+    delegate.update()
+    delegate.bar.isVisible = false
+    DispatchQueue.main.asyncAfter(deadline:.now()+0.25) {
+        let fire = delegate.timer!.fireDate.timeIntervalSinceNow
+        precondition(fire > 48 && fire <= 50)
+        delegate.clock.start(delegate.now - 30.4)
+        delegate.bar.isVisible = true
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.25) {
+            precondition(delegate.bar.button?.title == " 00:30")
+            precondition(delegate.eyeFrame == Int((MenuEyes.openness(29.35/60)*24).rounded()))
+            precondition(delegate.timer?.timeInterval == 1)
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.65) {
+                precondition(delegate.bar.button?.title == " 00:29")
+                print("Hidden warning deadline and restored second boundary passed")
+                app.terminate(nil)
+            }
+        }
+    }
 }
 app.run()
 SWIFT
