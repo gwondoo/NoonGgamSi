@@ -1,22 +1,40 @@
-name: Private DMG
+name: Release macOS
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
-  contents: write
+  contents: read
+concurrency: release-${{ github.ref }}
 jobs:
   build:
-    if: github.event.repository.private
-    runs-on: macos-latest
+    if: github.event.repository.private && github.repository == 'gwondoo/NoonGgamSwi'
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - run: VERSION="${GITHUB_REF_NAME#v}" bash scripts/build.sh
-      - name: Create internal draft
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Test packaging without publishing
+        if: github.event_name == 'workflow_dispatch'
+        run: bash scripts/build.sh
+      - name: Check release tag and main ancestry
+        if: github.event_name == 'push'
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-            --title "$GITHUB_REF_NAME internal" --notes "Ad hoc signed. Not notarized. Internal testing only." \
-            .build/NoonGgamSwi.dmg .build/NoonGgamSwi.dmg.sha256
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Sign and notarize
+        if: github.event_name == 'push'
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+        run: VERSION="${GITHUB_REF_NAME#v}" bash scripts/sign.sh
+      - name: Publish verified assets only
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: bash scripts/publish.sh

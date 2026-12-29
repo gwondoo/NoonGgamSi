@@ -43,4 +43,4 @@ if [[ "$identity" != "-" ]]; then
     xcrun stapler validate "$dmg"
 fi
 hdiutil verify "$dmg"
-shasum -a 256 "$dmg" > "$dmg.sha256"
+(cd .build && shasum -a 256 "$name.dmg" > "$name.dmg.sha256")
