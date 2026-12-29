@@ -29,9 +29,17 @@ extension App {
         let frame = clock.phase == .paused ? -1 : Int((value * 24).rounded())
         if frame != eyeFrame {
             eyeFrame = frame
-            bar.button?.image = frame < 0
-                ? NSImage(systemSymbolName:"pause.circle",accessibilityDescription:tr("일시정지","Paused"))
-                : MenuEyes.image(value,size:menuSize)
+            let size = menuSize
+            if cachedSize != size {
+                cachedSize = size
+                eyeImages.removeAll()
+            }
+            if eyeImages[frame] == nil {
+                let image = MenuEyes.image(value,size:size,paused:frame < 0)
+                if frame < 0 { image.accessibilityDescription = tr("눈깜시 일시정지","NoonGgamSi paused") }
+                eyeImages[frame] = image
+            }
+            bar.button?.image = eyeImages[frame]
             coverImage = nil
         }
         if !covers.isEmpty {

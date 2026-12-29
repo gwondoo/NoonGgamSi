@@ -6,7 +6,7 @@ mkdir -p .build
 swiftc Sources/Clock.swift Tests/main.swift -o .build/tests
 .build/tests
 name=NoonGgamSi
-version=${VERSION:-1.3.0}
+version=${VERSION:-1.3.1}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 release=${RELEASE_VERSION:-$version}
 build=$version

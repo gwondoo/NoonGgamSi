@@ -19,7 +19,7 @@ enum MenuEyes {
         return t * t * (3 - 2 * t)
     }
 
-    static func image(_ value: Double, size: CGFloat) -> NSImage {
+    static func image(_ value: Double, size: CGFloat, paused: Bool = false) -> NSImage {
         let o = (value * 24).rounded() / 24
         let image = NSImage(size: NSSize(width:size, height:size), flipped:false) { _ in
             let t = NSAffineTransform()
@@ -33,7 +33,7 @@ enum MenuEyes {
             for x: CGFloat in [27,63] {
                 let path = NSBezierPath()
                 path.lineCapStyle = .round
-                let y: CGFloat = 43.5
+                let y: CGFloat = paused ? 32 : 43.5
                 if o > 0.35 {
                     let h = 6.48 * (o - 0.35) / 0.65
                     path.move(to:NSPoint(x:x,y:y-h))
@@ -47,6 +47,12 @@ enum MenuEyes {
                     path.lineWidth = 6 + 4.8*k
                 }
                 path.stroke()
+            }
+            if paused {
+                NSColor(srgbRed:1, green:0.86, blue:0.52, alpha:1).setFill()
+                for x: CGFloat in [32,49] {
+                    NSBezierPath(roundedRect:NSMakeRect(x,52,9,21),xRadius:3,yRadius:3).fill()
+                }
             }
             return true
         }

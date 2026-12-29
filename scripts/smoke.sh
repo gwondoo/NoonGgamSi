@@ -21,6 +21,49 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1) {
         delegate.action(selection)
         precondition(delegate.bar.button?.image?.size.width == CGFloat(size))
     }
+    delegate.prefs.set(false,forKey:"idle")
+    delegate.prefs.set(true,forKey:"iconOnly")
+    delegate.clock.start(delegate.now)
+    delegate.update()
+    precondition(delegate.timer!.fireDate.timeIntervalSinceNow > 1)
+    precondition(delegate.bar.button?.title == "")
+    // A hidden clock must still wake for every eye frame and the warning.
+    for work in [60,600,1200,3600] {
+        delegate.clock.work = work
+        for left in [11,30,work/2,work,work+300] {
+            delegate.clock.start(delegate.now - Double(work-left))
+            delegate.update()
+            let next = (1...left).first { offset in
+                let o = MenuEyes.openness(Double(left-offset)/Double(work))
+                return Int((o*24).rounded()) != delegate.eyeFrame || left-offset == 10
+            }!
+            let delay = delegate.timer!.fireDate.timeIntervalSinceNow
+            precondition(delay > 0 && delay <= Double(next)+0.1)
+        }
+    }
+    delegate.clock.work = 1200
+    delegate.clock.start(delegate.now)
+    delegate.update()
+    delegate.menuNeedsUpdate(delegate.menu)
+    delegate.menuWillOpen(delegate.menu)
+    precondition(delegate.timer!.timeInterval == 1 && delegate.menu.items.first?.title == delegate.status)
+    delegate.menuDidClose(delegate.menu)
+    delegate.clock.start(delegate.now,.paused)
+    delegate.update()
+    precondition(delegate.eyeFrame == -1 && delegate.timer!.fireDate.timeIntervalSinceNow > 3590)
+    let pausedImage = delegate.bar.button?.image
+    precondition(pausedImage != nil && pausedImage?.isTemplate == false)
+    delegate.clock.start(delegate.now)
+    delegate.update()
+    delegate.clock.start(delegate.now,.paused)
+    delegate.update()
+    precondition(delegate.bar.button?.image === pausedImage)
+    delegate.prefs.set(false,forKey:"iconOnly")
+    delegate.update()
+    precondition(delegate.timer?.timeInterval == 1 && delegate.bar.button?.title == delegate.timeLabel)
+    delegate.clock.start(delegate.now)
+    delegate.update()
+    print("Icon-only scheduling, menu countdown and paused character passed")
     delegate.clock.rest = 2
     delegate.clock.start(delegate.now,.rest)
     delegate.update()

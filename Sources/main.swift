@@ -37,6 +37,11 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     var timer: Timer?
     var eyeTimer: Timer?
     var eyeFrame = -2
+    var cachedSize: CGFloat = 0
+    var eyeImages = [Int:NSImage]()
+    private var eventMonitor: Any?
+    private var menuOpen = false
+    private var nextIdleCheck: Double = 0
     var lastPhase: BreakClock.Phase?
     var coverImage: NSImage?
     var menuSize: CGFloat {
@@ -86,8 +91,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
                                           object:nil,queue:.main) { _ in
             self.scheduleLayoutRefresh()
         }
-        NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { e in
-            guard !self.covers.isEmpty else { return e }
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { [weak self] e in
+            guard let self, !self.covers.isEmpty else { return e }
 
             if e.type == .leftMouseDown, let panel = e.window as? Cover {
                 let button = panel.snooze
@@ -116,6 +121,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         update()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
+        eventMonitor = nil
+        timer?.invalidate()
+        eyeTimer?.invalidate()
+    }
+
     func scheduleLayoutRefresh() {
         guard blockers.isEmpty, clock.phase == .rest else { return }
         layoutRefresh?.cancel()
@@ -131,9 +143,36 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     }
 
     private func scheduleTicks() {
-        // Only a visible break needs subsecond focus and Escape checks.
+        // With no visible clock, sleep until the next observable change.
+        if !menuOpen && prefs.bool(forKey:"iconOnly") && (clock.phase == .paused || clock.phase == .work) {
+            let time = now
+            var delay = clock.end - time
+            if clock.phase == .work {
+                if prefs.bool(forKey:"idle") { delay = min(delay,nextIdleCheck - time) }
+                let left = clock.left(time)
+                if left > 10 && prefs.bool(forKey:"alert") { delay = min(delay,clock.end - time - 10) }
+                // Frames are monotonic. Find the next whole-second change without polling.
+                var low = 1, high = max(1,left)
+                let frame = Int((MenuEyes.openness((clock.end-time)/Double(clock.work))*24).rounded())
+                while low < high {
+                    let mid = (low + high) / 2
+                    let value = MenuEyes.openness(Double(left-mid)/Double(clock.work))
+                    if Int((value*24).rounded()) == frame { low = mid + 1 } else { high = mid }
+                }
+                delay = min(delay,clock.end - time - Double(left-low))
+            }
+            timer?.invalidate()
+            let tick = Timer(timeInterval:max(0.05,delay),repeats:false) { [weak self] _ in
+                self?.timer = nil
+                self?.update()
+            }
+            tick.fireDate = Date(timeIntervalSinceNow:max(0.05,delay))
+            timer = tick
+            RunLoop.main.add(tick,forMode:.common)
+            return
+        }
         let interval = clock.phase == .rest ? 0.25 : 1.0
-        guard timer?.timeInterval != interval else { return }
+        guard timer?.timeInterval != interval || timer?.isValid != true else { return }
         timer?.invalidate()
         let tick = Timer(timeInterval:interval,repeats:true) { [weak self] _ in self?.update() }
         tick.fireDate = Date(timeIntervalSinceNow:interval)
@@ -144,6 +183,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
 
     func observe(_ center: NotificationCenter,_ a: Notification.Name,_ b: Notification.Name,_ key:String) {
         center.addObserver(forName:a,object:nil,queue:.main) { _ in
+            self.nextIdleCheck = 0
             self.blockers.insert(key)
             self.timer?.invalidate()
             self.timer = nil
@@ -228,7 +268,10 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         guard blockers.isEmpty else { return }
         let time = now
         let canIdle = clock.phase == .work || clock.phase == .away
-        let idle = canIdle && prefs.bool(forKey:"idle") ? idleSeconds() : 0
+        // New input can only postpone the earliest possible idle transition.
+        let check = canIdle && (time >= nextIdleCheck || clock.phase == .away)
+        let idle = check && prefs.bool(forKey:"idle") ? idleSeconds() : 0
+        if check { nextIdleCheck = time + max(0,Double(clock.idleLimit) - idle) }
         // Never keep an obscuring panel up if keyboard focus was lost.
         if layoutRefresh == nil && !covers.isEmpty && !covers.contains(where: { $0.isKeyWindow }) {
             clock.start(time)
@@ -274,15 +317,16 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             for w in covers where w.count.stringValue != String(left) {
                 w.count.stringValue = String(left)
             }
-        } else { hide() }
+        } else if !covers.isEmpty { hide() }
         updateEyes()
-        if displayedSeconds != left {
+        let showTime = clock.phase != .away && !prefs.bool(forKey:"iconOnly")
+        if (showTime || menuOpen) && displayedSeconds != left {
             displayedSeconds = left
             timeLabel = String(format:" %02d:%02d",left/60,left%60)
         }
-        let title = clock.phase == .away || prefs.bool(forKey:"iconOnly") ? "" : timeLabel
+        let title = showTime ? timeLabel : ""
         if bar.button?.title != title { bar.button?.title = title }
-        if let item = menu.items.first, item.title != status { item.title = status }
+        if menuOpen, let item = menu.items.first, item.title != status { item.title = status }
     }
 
     var status: String {
@@ -293,7 +337,21 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         }
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        menuOpen = true
+        timer?.invalidate()
+        update()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        menuOpen = false
+        if blockers.isEmpty { scheduleTicks() }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        let left = clock.left(now)
+        displayedSeconds = left
+        timeLabel = String(format:" %02d:%02d",left/60,left%60)
         refreshDay()
         menu.removeAllItems()
         func add(_ title:String,_ key:String = "",_ checked:Bool = false,_ parent:NSMenu? = nil) -> NSMenuItem {
@@ -349,6 +407,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
 
     @objc func action(_ sender:NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
+        nextIdleCheck = 0
         switch key {
         case "quit": NSApp.terminate(nil)
         case "now": clock.start(now,.rest)
