@@ -1,0 +1,11 @@
+files = [defines["app"]]
+symlinks = {"Applications": "/Applications"}
+format = "UDZO"
+background = ".build/install.png"
+window_rect = ((160, 160), (660, 408))
+icon_locations = {"NoonGgamSwi.app": (158, 200), "Applications": (502, 200)}
+icon_size = 108
+text_size = 14
+show_toolbar = False
+show_status_bar = False
+default_view = "icon-view"
