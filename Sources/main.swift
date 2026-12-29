@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 
 func tr(_ ko: String, _ en: String) -> String {
     Locale.preferredLanguages.first?.hasPrefix("ko") == true ? ko : en
@@ -12,7 +13,17 @@ class Cover: NSPanel {
     override func keyDown(with event: NSEvent) {}
 }
 
-class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
+class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDriverDelegate {
+    var updates: SPUStandardUpdaterController?
+    var pendingUpdate = false
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
+                                                             andInImmediateFocus immediateFocus: Bool) -> Bool {
+        pendingUpdate = clock.phase == .rest || !blockers.isEmpty
+        return !pendingUpdate
+    }
+
     let bar = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     let prefs = UserDefaults.standard
@@ -41,6 +52,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clock.rest = max(5,prefs.integer(forKey:"rest"))
         clock.strict = prefs.bool(forKey:"strict")
         clock.start(now)
+        if Bundle.main.object(forInfoDictionaryKey:"SUFeedURL") != nil {
+            let controller = SPUStandardUpdaterController(startingUpdater:true, updaterDelegate:nil, userDriverDelegate:self)
+            updates = controller
+            if controller.updater.automaticallyChecksForUpdates {
+                controller.updater.checkForUpdatesInBackground()
+            }
+        }
         bar.menu = menu
         menu.delegate = self
         for (a,b,key) in [(NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,"sleep"),
@@ -177,6 +195,10 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             prefs.set(prefs.integer(forKey:"seconds")+clock.rest,forKey:"seconds")
         }
         render(left)
+        if pendingUpdate && clock.phase != .rest && blockers.isEmpty {
+            pendingUpdate = false
+            updates?.checkForUpdates(nil)
+        }
     }
 
     func refreshDay() {
@@ -262,30 +284,12 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = add(tr("로그인 시 실행","Launch at login"),"login",SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
         _ = add(tr("타이머 및 표시 설정 초기화","Reset timer and display settings"),"reset")
+        if let updater = updates?.updater {
+            _ = add(tr("자동 업데이트 확인","Automatically check for updates"),"automatic",updater.automaticallyChecksForUpdates)
+        }
         _ = add(tr("업데이트 확인…","Check for updates…"),"updates")
         _ = add(tr("눈깜쉬 정보","About NoonGgamSwi") + " · " + version,"about")
         _ = add(tr("눈깜쉬 종료","Quit NoonGgamSwi"),"quit")
-    }
-
-    func checkUpdates() {
-        let url = URL(string:"https://api.github.com/repos/gwondoo/NoonGgamSwi/releases/latest")!
-        URLSession.shared.dataTask(with:URLRequest(url:url,timeoutInterval:10)) { data,_,_ in
-            let info = try? JSONSerialization.jsonObject(with:data ?? Data()) as? [String:Any]
-            let tag = info?["tag_name"] as? String
-            DispatchQueue.main.async {
-                guard self.covers.isEmpty else { return }
-                let alert = NSAlert()
-                alert.messageText = tr("눈깜쉬 업데이트","NoonGgamSwi updates")
-                alert.informativeText = tr("현재 버전","Installed") + "  " + self.version + "\n" +
-                    (tag.map { tr("최신 정식 버전","Latest stable") + "  " + $0 } ??
-                     tr("최신 버전을 확인할 수 없습니다.","Could not check the latest version."))
-                alert.addButton(withTitle:tr("닫기","Close"))
-                alert.addButton(withTitle:tr("릴리즈 보기","View releases"))
-                if alert.runModal() == .alertSecondButtonReturn {
-                    self.ws.open(URL(string:self.project + "/releases")!)
-                }
-            }
-        }.resume()
     }
 
     @objc func action(_ sender:NSMenuItem) {
@@ -299,7 +303,9 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "about":
             ws.open(URL(string:project)!)
         case "updates":
-            checkUpdates()
+            updates?.checkForUpdates(nil)
+        case "automatic":
+            updates?.updater.automaticallyChecksForUpdates.toggle()
         case "reset":
             for key in ["work","rest","idle","idleLimit","alert","strict","sound","iconOnly"] {
                 prefs.removeObject(forKey:key)

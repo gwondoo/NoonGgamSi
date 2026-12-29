@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/sparkle.sh
 mkdir -p .build
 swiftc Sources/Clock.swift Tests/main.swift -o .build/tests
 .build/tests
 name=NoonGgamSwi
-version=${VERSION:-1.0.0}
+version=${VERSION:-1.1.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 release=${RELEASE_VERSION:-$version}
 build=$version
@@ -30,21 +31,32 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>NGSVersion</key><string>$release</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>SUFeedURL</key><string>https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>5ckjSNyhJIHd4JJNyI64ez4jj3u63eDLmRJiMBHM5lg=</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
 <key>LSUIElement</key><true/>
 <key>LSMultipleInstancesProhibited</key><true/>
 <key>CFBundleLocalizations</key><array><string>ko</string><string>en</string></array>
 </dict></plist>
 PLIST
 plutil -lint "$app/Contents/Info.plist"
+cp "$app/Contents/Info.plist" .build/ReleaseInfo.plist
 for arch in arm64 x86_64; do
-    swiftc -O -target "$arch-apple-macos13.0" -import-objc-header Sources/Idle.h Sources/*.swift -o ".build/$arch"
+    swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -O -target "$arch-apple-macos13.0" -import-objc-header Sources/Idle.h Sources/*.swift -o ".build/$arch"
 done
 lipo -create .build/arm64 .build/x86_64 -output "$app/Contents/MacOS/$name"
 mkdir -p .build/Eye.iconset "$app/Contents/Resources"
+mkdir -p "$app/Contents/Frameworks"
+ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 cp LICENSE "$app/Contents/Resources/LICENSE"
 swift scripts/art.swift
 iconutil -c icns .build/Eye.iconset -o "$app/Contents/Resources/Eye.icns"
-codesign --force --options runtime --sign - "$app"
+codesign --force --options runtime --entitlements scripts/adhoc.entitlements --sign - "$app"
 codesign --verify --strict "$app"
 dmg=".build/$name.dmg"
 if python3 -c "import sys; sys.exit(sys.version_info < (3, 11))"; then

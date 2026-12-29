@@ -2,6 +2,10 @@
 
 휴식 도중 **⌥ Option + Esc**로 5분 미루거나 **Esc**를 2초간 눌러 건너뛸 수 있습니다. 자리 비움 감지는 기본 5분입니다. 메뉴 막대에서 종료 효과음과 아이콘 표시를 설정할 수 있습니다.
 
+**v1.0.0에서 업데이트할 때는 이번에 DMG를 직접 설치해 주세요.** v1.1.0부터 메뉴 막대의 **업데이트 확인…**에서 다음 정식 버전을 설치할 수 있습니다. 실행 시와 24시간 간격으로 확인하며 자동 확인은 끌 수 있습니다. 설치는 동의 후 진행됩니다.
+
+Esc를 길게 눌렀을 때와 Caps Lock 사용 중 Option + Esc 입력을 수정했습니다. 휴식 화면에서 **5분 미루기** 버튼도 사용할 수 있습니다.
+
 ### 설치 방법
 
 1. 아래 **Assets**에서 **NoonGgamSwi.dmg**만 다운로드하세요. `.sha256`은 검증용이고 Source code는 소스 파일입니다.
@@ -21,6 +25,8 @@
 ![눈깜쉬 첫 실행 안내 — 완료 → 시스템 설정 → 개인정보 보호 및 보안 → 눈깜쉬 옆 그래도 열기 → 인증 후 열기](https://raw.githubusercontent.com/gwondoo/NoonGgamSwi/main/assets/first-launch.png)
 
 ### Installation
+
+Users of 1.0.0 should install manually once. From 1.1.0, use Check for Updates in the menu bar.
 
 Download **NoonGgamSwi.dmg**, quit any running copy, drag the app into **Applications**, eject the disk and launch from Applications. Look for the eye in the menu bar.
 

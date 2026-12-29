@@ -28,13 +28,23 @@
 
 ## 개인정보와 호환성
 
-설정과 통계는 Mac에 보관합니다. 자리 비움 감지는 마지막 입력 이후 경과 시간을 사용합니다. 타이머는 오프라인에서 작동합니다. 업데이트 확인을 누르면 GitHub API에 최신 정식 버전을 요청합니다. 앱은 자동으로 업데이트를 설치하지 않습니다.
+설정과 통계는 Mac에 보관합니다. 자리 비움 감지는 마지막 입력 이후 경과 시간을 사용합니다. 타이머는 오프라인에서 작동합니다. 자동 확인이 켜져 있으면 Sparkle이 실행 시와 이후 24시간마다 GitHub에 업데이트 목록을 요청합니다. 앱 설치는 사용자가 선택합니다.
 
 Apple Silicon과 Intel 실행 파일을 함께 제공합니다. 실기 테스트는 Apple Silicon에서 진행했습니다. 휴식 화면은 잠금 화면이 아니며, 다른 앱이 키보드 포커스를 가져가면 가림이 해제될 수 있습니다.
+
+## 업데이트
+
+**v1.0.0 사용자는 [최신 DMG](https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/NoonGgamSwi.dmg)를 한 번 직접 설치해 주세요.** 기존 앱을 종료하고 응용 프로그램 폴더에서 교체하면 설정과 통계가 유지됩니다.
+
+v1.1.0부터 메뉴 막대에서 **업데이트 확인…**을 누르면 새 정식 버전을 앱 안에서 설치하고 재실행할 수 있습니다. **자동 업데이트 확인**을 꺼도 수동 확인은 가능합니다. 자동 알림은 휴식이 끝날 때까지 미룹니다. Sparkle의 업데이트 서명은 Apple의 공증과 별개입니다.
+
+휴식 중에는 **5분 미루기** 버튼도 사용할 수 있습니다. 다른 앱이나 macOS가 Option + Esc를 사용하는 경우에 유용합니다.
 
 ## English
 
 A free macOS menu bar timer. Take a 20-second screen break every 20 minutes. Drag the app into Applications, launch it, then click the eye icon. Hold Esc to skip or press Option + Esc to snooze for five minutes. [Installation and first launch](scripts/release.md).
+
+From 1.1.0, Sparkle checks stable releases on launch and daily. Turn off automatic checks in the menu bar or check manually. Installation requires confirmation. Users on 1.0.0 need to replace the app manually once.
 
 ## Build
 
@@ -43,3 +53,5 @@ On macOS with Swift, Xcode Command Line Tools and Python 3.11+ or uv, run `bash 
 ## License
 
 [MIT](LICENSE) · Copyright © 2026 gwondoo
+
+Includes [Sparkle](https://github.com/sparkle-project/Sparkle) under its own license, included in the application resources.

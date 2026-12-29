@@ -33,13 +33,22 @@ jobs:
           bash scripts/build.sh
           cd .build
           shasum -a 256 -c NoonGgamSwi.dmg.sha256
+      - name: Sign stable update and feed
+        if: github.event_name == 'push' && !contains(github.ref_name, '-')
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: bash scripts/appcast.sh "${GITHUB_REF_NAME#v}"
       - name: Publish DMG and checksum
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           options=(--verify-tag)
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            options+=(--prerelease)
+          else
+            options+=(.build/appcast.xml)
+          fi
           gh release create "$GITHUB_REF_NAME" "${options[@]}" \
             --title "$GITHUB_REF_NAME" \
             --notes-file scripts/release.md \
