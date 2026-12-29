@@ -41,6 +41,7 @@ for arch in arm64 x86_64; do
 done
 lipo -create .build/arm64 .build/x86_64 -output "$app/Contents/MacOS/$name"
 mkdir -p .build/Eye.iconset "$app/Contents/Resources"
+cp LICENSE "$app/Contents/Resources/LICENSE"
 swift scripts/art.swift
 iconutil -c icns .build/Eye.iconset -o "$app/Contents/Resources/Eye.icns"
 codesign --force --options runtime --sign - "$app"

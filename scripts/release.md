@@ -1,4 +1,4 @@
-**무료 · macOS 13 이상 · Apple Silicon / Intel**
+**무료 · [MIT](https://github.com/gwondoo/NoonGgamSwi/blob/main/LICENSE) · macOS 13 이상 · Apple Silicon / Intel**
 
 휴식 도중 **⌥ Option + Esc**로 5분 미루거나 **Esc**를 2초간 눌러 건너뛸 수 있습니다. 자리 비움 감지는 기본 5분입니다. 메뉴 막대에서 종료 효과음과 아이콘 표시를 설정할 수 있습니다.
 

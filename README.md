@@ -37,3 +37,7 @@ A free macOS menu bar timer. Take a 20-second screen break every 20 minutes. Dra
 ## Build
 
 On macOS with Swift, Xcode Command Line Tools and Python 3.11+ or uv, run `bash scripts/build.sh`. The script runs the clock tests and creates `.build/NoonGgamSwi.dmg`. The optional `bash scripts/smoke.sh` test briefly covers all connected displays.
+
+## License
+
+[MIT](LICENSE) · Copyright © 2026 gwondoo
