@@ -18,6 +18,8 @@
 
 악성 코드가 감지됐거나 앱이 손상됐다는 경고가 나오면 실행하지 마세요. [Apple 공식 안내](https://support.apple.com/ko-kr/102445)
 
+![눈깜쉬 첫 실행 안내 — 완료 → 시스템 설정 → 개인정보 보호 및 보안 → 눈깜쉬 옆 그래도 열기 → 인증 후 열기](https://raw.githubusercontent.com/gwondoo/NoonGgamSwi/main/assets/first-launch.png)
+
 ### Installation
 
 Download **NoonGgamSwi.dmg**, quit any running copy, drag the app into **Applications**, eject the disk and launch from Applications. Look for the eye in the menu bar.
