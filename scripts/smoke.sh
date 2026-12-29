@@ -20,6 +20,19 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     delegate.clock.start(delegate.now,.rest)
     delegate.update()
     precondition(delegate.covers.count == NSScreen.screens.count && !delegate.covers.isEmpty)
+    precondition(delegate.timer?.timeInterval == 0.25)
+    let deadline = delegate.clock.end
+    let previous = delegate.covers
+    for _ in 0..<3 {
+        NotificationCenter.default.post(name:NSApplication.didChangeScreenParametersNotification,object:nil)
+    }
+    delegate.ws.notificationCenter.post(name:NSWorkspace.activeSpaceDidChangeNotification,object:nil)
+    DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
+        precondition(delegate.layoutRefresh == nil && delegate.clock.end == deadline)
+        precondition(previous.allSatisfy { !$0.isVisible })
+        precondition(delegate.covers.count == NSScreen.screens.count)
+        print("Layout notifications preserved the deadline")
+    }
     print("Displays:",delegate.covers.count)
 }
 DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
@@ -47,13 +60,31 @@ DispatchQueue.main.asyncAfter(deadline:.now()+4.9) {
     let sleep = Notification.Name("testSleep")
     let wake = Notification.Name("testWake")
     delegate.observe(center,sleep,wake,"test")
+    let lock = Notification.Name("testLock")
+    let unlock = Notification.Name("testUnlock")
+    delegate.observe(center,lock,unlock,"lock")
     delegate.clock.start(delegate.now,.rest)
+    delegate.update()
+    delegate.scheduleLayoutRefresh()
+    center.post(name:lock,object:nil)
     center.post(name:sleep,object:nil)
+    precondition(delegate.timer == nil && delegate.layoutRefresh == nil && delegate.eyeTimer == nil)
+    center.post(name:unlock,object:nil)
+    precondition(delegate.blockers == ["test"] && delegate.timer == nil)
     NotificationCenter.default.post(name:NSApplication.didChangeScreenParametersNotification,object:nil)
     delegate.update()
     precondition(delegate.covers.isEmpty)
     center.post(name:wake,object:nil)
     precondition(delegate.clock.phase == .work && delegate.blockers.isEmpty)
+    precondition(delegate.timer?.timeInterval == 1 && delegate.covers.isEmpty)
+    let resumed = delegate.clock.end
+    center.post(name:wake,object:nil)
+    precondition(delegate.clock.end == resumed)
+    delegate.clock.start(delegate.now,.paused)
+    let pauseEnd = delegate.clock.end
+    center.post(name:lock,object:nil)
+    center.post(name:unlock,object:nil)
+    precondition(delegate.clock.phase == .paused && delegate.clock.end == pauseEnd)
     let item = NSMenuItem()
     item.representedObject = "reset"
     delegate.action(item)

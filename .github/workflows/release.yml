@@ -53,3 +53,15 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --notes-file scripts/release.md \
             .build/NoonGgamSwi.dmg .build/NoonGgamSwi.dmg.sha256
+      - name: Verify published stable assets without credentials
+        if: github.event_name == 'push' && !contains(github.ref_name, '-')
+        run: |
+          dest=$(mktemp -d)
+          for asset in appcast.xml NoonGgamSwi.dmg NoonGgamSwi.dmg.sha256; do
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$asset" \
+              --output "$dest/$asset"
+            cmp ".build/$asset" "$dest/$asset"
+          done
+          (cd "$dest" && shasum -a 256 -c NoonGgamSwi.dmg.sha256)
+          swift scripts/verify-feed.swift "$dest" .build/ReleaseInfo.plist
