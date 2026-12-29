@@ -49,6 +49,11 @@ for arch in arm64 x86_64; do
     swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks -O -target "$arch-apple-macos13.0" -import-objc-header Sources/Idle.h Sources/*.swift -o ".build/$arch"
 done
 lipo -create .build/arm64 .build/x86_64 -output "$app/Contents/MacOS/$name"
+architectures=$(lipo -archs "$app/Contents/MacOS/$name")
+echo "App architectures: $architectures"
+for arch in arm64 x86_64; do
+    [[ " $architectures " == *" $arch "* ]] || exit 1
+done
 mkdir -p .build/Eye.iconset "$app/Contents/Resources"
 mkdir -p "$app/Contents/Frameworks"
 ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"

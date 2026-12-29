@@ -1,6 +1,15 @@
 name: Release macOS
 on:
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Build only (no publication)
+        type: choice
+        default: default
+        options:
+          - default
+          - intel
+          - arm64
   push:
     tags: ['v*']
 permissions:
@@ -9,11 +18,17 @@ concurrency: release-${{ github.ref }}
 jobs:
   build:
     if: github.repository == 'gwondoo/NoonGgamSi'
-    runs-on: macos-15
+    # Keep the runner allowlist fixed, including when using the repository override.
+    runs-on: ${{ (inputs.architecture == 'arm64' || (inputs.architecture != 'intel' && vars.RELEASE_MAC_ARCH == 'arm64')) && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
+      - name: Report build environment
+        run: |
+          uname -m
+          sw_vers
+          swift --version
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
