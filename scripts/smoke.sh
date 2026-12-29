@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p .build/smoke
-sed '/^app.run()/d' Sources/main.swift > .build/smoke/main.swift
+sed -e '/^app.run()/d' -e 's/let prefs = UserDefaults.standard/let prefs = UserDefaults(suiteName:"NoonGgamSwiSmoke")!/' Sources/main.swift > .build/smoke/main.swift
 cat >> .build/smoke/main.swift <<'SWIFT'
 DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     delegate.menuNeedsUpdate(delegate.menu)
@@ -14,12 +14,40 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     print("Displays:",delegate.covers.count)
 }
 DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
+    if let path = ProcessInfo.processInfo.environment["PREVIEW"] {
+        let root = delegate.covers[0].contentView!
+        let rect = NSRect(x:root.bounds.midX-310,y:root.bounds.midY-150,width:620,height:300)
+        let image = root.bitmapImageRepForCachingDisplay(in:rect)!
+        root.cacheDisplay(in:rect,to:image)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep:image)
+        NSColor.black.setFill()
+        NSRect(x:0,y:0,width:image.pixelsWide,height:image.pixelsHigh).fill(using:.destinationOver)
+        NSGraphicsContext.restoreGraphicsState()
+        try! image.representation(using:.png,properties:[:])!.write(to: URL(fileURLWithPath:path))
+    }
     print("Visible and key:",delegate.covers.map { ($0.isVisible,$0.isKeyWindow) })
     if !delegate.covers.allSatisfy({ $0.isVisible }) || delegate.covers.first?.isKeyWindow != true { exit(2) }
 }
 DispatchQueue.main.asyncAfter(deadline:.now()+3.6) {
     precondition(delegate.covers.isEmpty && delegate.clock.completed == 1)
     print("Automatic return passed")
+    let center = NotificationCenter()
+    let sleep = Notification.Name("testSleep")
+    let wake = Notification.Name("testWake")
+    delegate.observe(center,sleep,wake,"test")
+    delegate.clock.start(delegate.now,.rest)
+    center.post(name:sleep,object:nil)
+    NotificationCenter.default.post(name:NSApplication.didChangeScreenParametersNotification,object:nil)
+    delegate.update()
+    precondition(delegate.covers.isEmpty)
+    center.post(name:wake,object:nil)
+    precondition(delegate.clock.phase == .work && delegate.blockers.isEmpty)
+    let item = NSMenuItem()
+    item.representedObject = "reset"
+    delegate.action(item)
+    precondition(delegate.clock.work == 1200 && delegate.clock.idleLimit == 300)
+    print("Wake and settings checks passed")
     app.terminate(nil)
 }
 app.run()

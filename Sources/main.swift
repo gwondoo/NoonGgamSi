@@ -20,6 +20,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var covers = [Cover]()
     var blockers = Set<String>()
     var timer: Timer?
+    var currentIcon = ""
+    var dayBoundary = Date.distantPast
     var timeLabel = ""
     let version = Bundle.main.object(forInfoDictionaryKey: "NGSVersion") as? String ?? "dev"
     let project = "https://github.com/gwondoo/NoonGgamSwi"
@@ -53,13 +55,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { e in
             guard !self.covers.isEmpty else { return e }
-            if (e.type == .keyDown || e.type == .keyUp) && e.keyCode == 53 && !e.isARepeat {
-                self.clock.escape(self.now,down:e.type == .keyDown)
-            }
+
             if e.type == .keyDown && e.keyCode == 53 && !e.isARepeat &&
                 e.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.option] {
                 self.clock.snooze(self.now)
                 self.update()
+            } else if (e.type == .keyDown || e.type == .keyUp) && e.keyCode == 53 && !e.isARepeat {
+                self.clock.escape(self.now,down:e.type == .keyDown)
             }
             return nil
         }
@@ -71,6 +73,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         warning.ignoresMouseEvents = true
         warning.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
         let t = Timer(timeInterval:0.25,repeats:true) { _ in self.update() }
+        t.tolerance = 0.04
         timer = t
         RunLoop.main.add(t,forMode:.common)
         update()
@@ -144,19 +147,30 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let old = clock.completed
         clock.tick(time,idle:idle)
-        let today = Calendar.current.startOfDay(for:Date())
-        if prefs.object(forKey:"day") as? Date != today {
-            prefs.set(today,forKey:"day")
-            prefs.set(0,forKey:"count")
-            prefs.set(0,forKey:"seconds")
+        if Date() >= dayBoundary || old != clock.completed {
+            refreshDay()
         }
+        let left = clock.left(time)
         if old != clock.completed {
             promptIndex = (promptIndex + 1) % prompts.count
             if prefs.bool(forKey:"sound") { NSSound(named:"Glass")?.play() }
             prefs.set(prefs.integer(forKey:"count")+1,forKey:"count")
             prefs.set(prefs.integer(forKey:"seconds")+clock.rest,forKey:"seconds")
         }
-        let left = clock.left(time)
+        render(left)
+    }
+
+    func refreshDay() {
+        let today = Calendar.current.startOfDay(for:Date())
+        dayBoundary = Calendar.current.date(byAdding:.day,value:1,to:today) ?? Date.distantPast
+        if prefs.object(forKey:"day") as? Date != today {
+            prefs.set(today,forKey:"day")
+            prefs.set(0,forKey:"count")
+            prefs.set(0,forKey:"seconds")
+        }
+    }
+
+    func render(_ left: Int) {
         let warn = clock.phase == .work && left <= 10 && prefs.bool(forKey:"alert")
         if warn && !warning.isVisible, let s = NSScreen.main {
             warning.setFrameTopLeftPoint(NSPoint(x:s.visibleFrame.midX-155,y:s.visibleFrame.maxY-16))
@@ -169,7 +183,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } else { hide() }
         let icon = clock.phase == .paused ? "pause.circle" : clock.phase == .rest || warn ? "eye.slash" : "eye"
-        if bar.button?.image?.accessibilityDescription != icon {
+        if currentIcon != icon {
+            currentIcon = icon
             bar.button?.image = NSImage(systemSymbolName:icon,accessibilityDescription:icon)
         }
         let timerText = String(format:"%02d:%02d",left/60,left%60)
@@ -188,6 +203,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        refreshDay()
         menu.removeAllItems()
         func add(_ title:String,_ key:String = "",_ checked:Bool = false,_ parent:NSMenu? = nil) -> NSMenuItem {
             let item = NSMenuItem(title:title,action:key.isEmpty ? nil : #selector(action(_:)),keyEquivalent:"")
