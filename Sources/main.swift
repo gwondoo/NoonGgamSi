@@ -7,6 +7,7 @@ func tr(_ ko: String, _ en: String) -> String {
 
 class Cover: NSPanel {
     override var canBecomeKey: Bool { true }
+    let snooze = NSButton()
     let count = NSTextField(labelWithString: "")
     override func keyDown(with event: NSEvent) {}
 }
@@ -56,12 +57,20 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { e in
             guard !self.covers.isEmpty else { return e }
 
-            if e.type == .keyDown && e.keyCode == 53 && !e.isARepeat &&
-                e.modifierFlags.intersection(.deviceIndependentFlagsMask) == [.option] {
-                self.clock.snooze(self.now)
+            if e.type == .leftMouseDown, let panel = e.window as? Cover {
+                let button = panel.snooze
+                if button.bounds.contains(button.convert(e.locationInWindow,from:nil)) {
+                    return e
+                }
+            }
+            guard e.type == .keyDown || e.type == .keyUp, e.keyCode == 53 else { return nil }
+            let modifiers = e.modifierFlags.intersection([.option,.shift,.control,.command])
+            if e.type == .keyUp {
+                self.clock.escape(e.timestamp,down:false)
                 self.update()
-            } else if (e.type == .keyDown || e.type == .keyUp) && e.keyCode == 53 && !e.isARepeat {
-                self.clock.escape(self.now,down:e.type == .keyDown)
+            } else if !e.isARepeat {
+                if modifiers == .option { self.snoozeBreak() }
+                else if modifiers.isEmpty { self.clock.escape(e.timestamp,down:true) }
             }
             return nil
         }
@@ -91,6 +100,12 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc func snoozeBreak() {
+        guard clock.phase == .rest else { return }
+        clock.snooze(now)
+        update()
+    }
+
     func show() {
         clock.escape(now,down:false)
         covers.forEach { $0.orderOut(nil) }
@@ -106,8 +121,12 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.isOpaque = false
             let hold = clock.strict ? 5 : 2
             let prompt = NSTextField(labelWithString:prompts[promptIndex])
-            let hint = NSTextField(labelWithString:tr("Esc를 \(hold)초 눌러 건너뛰기   ·   ⌥ Esc  5분 미루기","Hold Esc for \(hold)s to skip   ·   ⌥ Esc  Snooze 5 min"))
-            let stack = NSStackView(views:[w.count,prompt,hint])
+            let hint = NSTextField(labelWithString:tr("Esc를 \(hold)초 눌러 건너뛰기","Hold Esc for \(hold)s to skip"))
+            w.snooze.title = tr("5분 미루기  ⌥ Esc","Snooze 5 min  ⌥ Esc")
+            w.snooze.bezelStyle = .rounded
+            w.snooze.target = self
+            w.snooze.action = #selector(snoozeBreak)
+            let stack = NSStackView(views:[w.count,prompt,hint,w.snooze])
             stack.orientation = .vertical
             stack.alignment = .centerX
             stack.spacing = 20

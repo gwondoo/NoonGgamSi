@@ -48,6 +48,31 @@ DispatchQueue.main.asyncAfter(deadline:.now()+3.6) {
     delegate.action(item)
     precondition(delegate.clock.work == 1200 && delegate.clock.idleLimit == 300)
     print("Wake and settings checks passed")
+    delegate.prefs.set(false,forKey:"idle")
+    delegate.clock.start(delegate.now,.rest)
+    delegate.update()
+    print("Testing local key events")
+    func escape(_ type:NSEvent.EventType,_ flags:NSEvent.ModifierFlags,_ time:Double) {
+        let panel = delegate.covers[0]
+        let event = NSEvent.keyEvent(with:type,location:.zero,modifierFlags:flags,
+            timestamp:time,windowNumber:panel.windowNumber,context:nil,
+            characters:"\u{1b}",charactersIgnoringModifiers:"\u{1b}",isARepeat:false,keyCode:53)!
+        app.sendEvent(event)
+    }
+    escape(.keyDown,[],delegate.now-2.01)
+    escape(.keyUp,[],delegate.now)
+    precondition(delegate.covers.isEmpty && delegate.clock.phase == .work)
+    for flags:NSEvent.ModifierFlags in [.option,[.option,.capsLock],[.option,.function]] {
+        delegate.clock.start(delegate.now,.rest)
+        delegate.update()
+        escape(.keyDown,flags,delegate.now)
+        precondition(delegate.covers.isEmpty && delegate.clock.left(delegate.now) == 300)
+    }
+    delegate.clock.start(delegate.now,.rest)
+    delegate.update()
+    delegate.covers[0].snooze.performClick(nil)
+    precondition(delegate.covers.isEmpty && delegate.clock.left(delegate.now) == 300)
+    print("Esc, Option-Esc and snooze button passed")
     app.terminate(nil)
 }
 app.run()

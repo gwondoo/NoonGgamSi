@@ -59,3 +59,18 @@ snoozed.snooze(102)
 precondition(snoozed.left(102) == 300 && snoozed.held == nil)
 snoozed.tick(402)
 precondition(snoozed.phase == .rest && snoozed.completed == 0)
+
+for strict in [false,true] {
+    var keys = BreakClock()
+    keys.strict = strict
+    let threshold = strict ? 5.0 : 2.0
+    keys.start(0,.rest)
+    keys.escape(0.01,down:true)
+    keys.escape(threshold,down:false)
+    precondition(keys.phase == .rest && keys.held == nil)
+    keys.escape(6.01,down:true)
+    keys.tick(6 + threshold)
+    keys.escape(6.02 + threshold,down:false)
+    precondition(keys.phase == .work && keys.completed == 0)
+}
+print("Esc timing checks passed")

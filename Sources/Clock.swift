@@ -24,7 +24,14 @@ struct BreakClock {
     }
     mutating func delay() { if phase == .work { end += 300 } }
     mutating func escape(_ now: Double, down: Bool) {
-        if phase == .rest { held = down ? (held ?? now) : nil }
+        guard phase == .rest else { return }
+        if down {
+            held = held ?? now
+        } else {
+            // A key release can land between timer ticks.
+            if held != nil && now < end { tick(now) }
+            held = nil
+        }
     }
     mutating func tick(_ now: Double, idle: Double = 0) {
         if phase == .rest {
