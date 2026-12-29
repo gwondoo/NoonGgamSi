@@ -43,20 +43,9 @@ for scale in [1,2] {
     for size in [16,32,128,256,512] {
         let suffix = scale == 2 ? "@2x" : ""
         try render(".build/Eye.iconset/icon_\(size)x\(size)\(suffix).png",size,size,scale) {
-            let t = NSAffineTransform()
-            t.scale(by:CGFloat(size)/100)
-            t.concat()
-            let tile = NSBezierPath(roundedRect:NSMakeRect(5,5,90,90),xRadius:22,yRadius:22)
-            NSGradient(starting:teal,ending:ink)!.draw(in:tile,angle:-90)
-            mint.setStroke()
-            for x in [20,56] {
-                let eye = NSBezierPath()
-                eye.move(to:NSPoint(x:x,y:53))
-                eye.relativeCurve(to:NSPoint(x:24,y:0),controlPoint1:NSPoint(x:5,y:-15),controlPoint2:NSPoint(x:19,y:-15))
-                eye.lineWidth = 6
-                eye.lineCapStyle = .round
-                eye.stroke()
-            }
+            let side = CGFloat(size)
+            let inset = side * 0.05
+            MenuEyes.image(0, size:side).draw(in:NSRect(x:0,y:0,width:side,height:side).insetBy(dx:inset,dy:inset))
         }
     }
 }

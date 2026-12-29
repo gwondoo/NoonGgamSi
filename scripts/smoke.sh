@@ -127,7 +127,7 @@ DispatchQueue.main.asyncAfter(deadline:.now()+4.9) {
 app.run()
 SWIFT
 source scripts/sparkle.sh
-swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker "$sparkle" -import-objc-header Sources/Idle.h Sources/Clock.swift Sources/MenuEyes.swift .build/smoke/main.swift -o .build/smoke/check
+swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker "$sparkle" -import-objc-header Sources/Idle.h Sources/Clock.swift Sources/EyeArtwork.swift Sources/MenuEyes.swift .build/smoke/main.swift -o .build/smoke/check
 .build/smoke/check &
 pid=$!
 sleep 0.8

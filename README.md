@@ -2,13 +2,13 @@
 
 **20분마다, 20초만.** Mac 메뉴 막대에서 작동하는 무료 눈 휴식 타이머입니다. 휴식 시간이 되면 연결된 화면을 어둡게 하고, 시간이 끝나면 자동으로 작업 화면으로 돌아갑니다.
 
-[최신 릴리즈와 설치 방법](https://github.com/gwondoo/NoonGgamSwi/releases) · [문제 제보](https://github.com/gwondoo/NoonGgamSwi/issues/new/choose)
+[DMG 다운로드](https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/NoonGgamSwi.dmg) · [최신 릴리스와 설치 방법](https://github.com/gwondoo/NoonGgamSwi/releases) · [문제 제보](https://github.com/gwondoo/NoonGgamSwi/issues/new/choose)
 
-![두 화면에서 시험한 눈깜쉬 휴식 안내와 단축키](assets/break.png)
+![휴식이 끝나기 직전 눈이 열리는 모습과 건너뛰기·미루기 단축키](assets/break.png)
 
 ## 시작하기
 
-1. macOS 13 이상에서 **NoonGgamSwi.dmg**를 열고 눈깜쉬를 응용 프로그램으로 옮깁니다. 업데이트할 때는 먼저 기존 앱을 종료합니다.
+1. macOS 13 이상에서 **NoonGgamSwi.dmg**를 열고 눈깜쉬를 응용 프로그램으로 옮깁니다. 기존 사용자는 [업데이트 방법](#업데이트)을 확인하세요.
 2. 응용 프로그램에서 실행한 뒤 메뉴 막대의 눈 아이콘을 누릅니다. **지금 휴식하기**로 바로 체험할 수 있습니다.
 3. Developer ID 서명과 Apple 공증이 없는 무료 배포판입니다. 실행이 차단되면 [설치 안내](scripts/release.md)를 확인하세요.
 
@@ -16,7 +16,9 @@
 
 ## 휴식 조절하기
 
-메뉴 막대의 두 눈은 작업 시간이 줄어들수록 세로선에서 점으로, 휴식 때는 가로선으로 바뀝니다. 아이콘 크기는 16·18·22pt 중 선택할 수 있습니다. macOS에서 동작 줄이기를 켜면 휴식 전후 애니메이션을 생략합니다.
+Finder와 업데이트 창의 앱 아이콘은 눈을 감은 모습입니다. 메뉴 막대에서는 작업 시간이 줄어들수록 눈이 서서히 감깁니다. **휴식 마지막 3초**에는 휴식 화면과 메뉴 막대의 눈이 함께 열립니다. macOS에서 동작 줄이기를 켜면 휴식이 끝날 때까지 눈을 감고 있습니다.
+
+메뉴 막대 아이콘 크기는 16·18·22pt 중에서 선택할 수 있습니다.
 
 | 하고 싶은 일 | 방법 |
 |---|---|
@@ -25,6 +27,8 @@
 | 회의 중 화면 가림 방지 | 메뉴에서 1시간 일시정지. 언제든 재개 가능 |
 | 눈을 감고 종료 시점 알기 | 휴식 종료 효과음 켜기 |
 | 화면을 오래 읽을 때 | 자리 비움 기준을 늘리거나 감지 끄기 |
+
+휴식 중에는 **5분 미루기** 버튼도 사용할 수 있습니다. 다른 앱이나 macOS가 Option + Esc를 사용하는 경우에 유용합니다.
 
 기본값은 키보드와 마우스 입력이 5분 이상 없으면 자리 비움으로 처리하고 다음 입력부터 새 주기를 시작합니다. 완료한 휴식의 횟수와 시간만 오늘의 통계에 포함합니다. 설정 초기화는 통계와 로그인 항목을 유지합니다.
 
@@ -40,11 +44,9 @@ Apple Silicon과 Intel 실행 파일을 함께 제공합니다. 실기 테스트
 
 v1.1.0부터 메뉴 막대에서 **업데이트 확인…**을 누르면 새 정식 버전을 앱 안에서 설치하고 재실행할 수 있습니다. **자동 업데이트 확인**을 꺼도 수동 확인은 가능합니다. 자동 알림은 휴식이 끝날 때까지 미룹니다. Sparkle의 업데이트 서명은 Apple의 공증과 별개입니다.
 
-휴식 중에는 **5분 미루기** 버튼도 사용할 수 있습니다. 다른 앱이나 macOS가 Option + Esc를 사용하는 경우에 유용합니다.
-
 ## English
 
-A free macOS menu bar timer. Take a 20-second screen break every 20 minutes. Drag the app into Applications, launch it, then click the eye icon. Hold Esc to skip or press Option + Esc to snooze for five minutes. [Installation and first launch](scripts/release.md).
+A free macOS menu bar timer. Take a 20-second screen break every 20 minutes. Drag the app into Applications, launch it, then click the eye icon. The eyes gently open in the final three seconds unless Reduce Motion is on. Hold Esc to skip or press Option + Esc to snooze for five minutes. [Installation and first launch](scripts/release.md).
 
 From 1.1.0, Sparkle checks stable releases on launch and daily. Turn off automatic checks in the menu bar or check manually. Installation requires confirmation. Users on 1.0.0 need to replace the app manually once.
 

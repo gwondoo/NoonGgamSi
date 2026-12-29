@@ -6,7 +6,7 @@ mkdir -p .build
 swiftc Sources/Clock.swift Tests/main.swift -o .build/tests
 .build/tests
 name=NoonGgamSwi
-version=${VERSION:-1.2.2}
+version=${VERSION:-1.2.3}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 release=${RELEASE_VERSION:-$version}
 build=$version
@@ -54,7 +54,8 @@ mkdir -p "$app/Contents/Frameworks"
 ditto "$sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 cp "$sparkle/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 cp LICENSE "$app/Contents/Resources/LICENSE"
-swift scripts/art.swift
+cat Sources/EyeArtwork.swift scripts/art.swift > "$stage/art.swift"
+swift "$stage/art.swift"
 iconutil -c icns .build/Eye.iconset -o "$app/Contents/Resources/Eye.icns"
 codesign --force --options runtime --entitlements scripts/adhoc.entitlements --sign - "$app"
 codesign --verify --strict "$app"
