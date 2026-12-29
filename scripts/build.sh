@@ -7,6 +7,14 @@ swiftc Sources/Clock.swift Tests/main.swift -o .build/tests
 name=NoonGgamSwi
 version=${VERSION:-1.0.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+release=${RELEASE_VERSION:-$version}
+build=$version
+if [[ "$release" != "$version" ]]; then
+    [[ "${release%%-*}" == "$version" && "${release#*-}" =~ ^(beta|rc)\.([1-9][0-9]?)$ ]]
+    suffix=b
+    if [[ "$release" == *-rc.* ]]; then suffix=fc; fi
+    build="$version$suffix${release##*.}"
+fi
 stage=$(mktemp -d "$PWD/.build/stage.XXXXXX")
 app="$stage/$name.app"
 mkdir -p "$app/Contents/MacOS"
@@ -19,7 +27,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleName</key><string>$name</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
-<key>CFBundleVersion</key><string>$version</string>
+<key>NGSVersion</key><string>$release</string>
+<key>CFBundleVersion</key><string>$build</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>LSMultipleInstancesProhibited</key><true/>

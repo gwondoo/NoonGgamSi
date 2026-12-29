@@ -4,6 +4,7 @@ struct BreakClock {
     enum Phase { case work, rest, paused, away }
     var work = 1200
     var rest = 20
+    var idleLimit = 300
     var strict = false
     private(set) var phase = Phase.work
     private(set) var end: Double = 0
@@ -30,8 +31,8 @@ struct BreakClock {
             }
         } else if phase == .paused {
             if now >= end { start(now) }
-        } else if idle >= Double(rest) {
-            start(now, .away)
+        } else if idle >= Double(idleLimit) {
+            if phase != .away { start(now, .away) }
         } else if phase == .away {
             start(now)
         } else if now >= end {

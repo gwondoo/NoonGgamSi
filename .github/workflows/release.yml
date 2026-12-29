@@ -24,9 +24,10 @@ jobs:
       - name: Validate tag and build
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]
             git merge-base --is-ancestor HEAD origin/main
             export VERSION="${GITHUB_REF_NAME#v}"
+            export RELEASE_VERSION="$VERSION"
             export VERSION="${VERSION%%-*}"
           fi
           bash scripts/build.sh
@@ -38,8 +39,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           options=(--verify-tag)
-          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then options+=(--prerelease); fi
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${options[@]}" \
-            --title "눈깜쉬 $GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
             --notes-file scripts/release.md \
             .build/NoonGgamSwi.dmg .build/NoonGgamSwi.dmg.sha256

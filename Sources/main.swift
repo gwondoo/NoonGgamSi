@@ -25,7 +25,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           styleMask: [.borderless,.nonactivatingPanel], backing: .buffered, defer: false)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        prefs.register(defaults: ["work":1200,"rest":20,"alert":true,"idle":true])
+        prefs.register(defaults: ["work":1200,"rest":20,"alert":true,"idle":true,"idleLimit":300])
+        clock.idleLimit = max(60,prefs.integer(forKey:"idleLimit"))
         clock.work = max(60,prefs.integer(forKey:"work"))
         clock.rest = max(5,prefs.integer(forKey:"rest"))
         clock.strict = prefs.bool(forKey:"strict")
@@ -41,7 +42,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 Notification.Name("com.apple.screenIsUnlocked"),"lock")
         NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,
                                                 object:nil,queue:.main) { _ in
-            if self.clock.phase == .rest { self.show() }
+            if self.blockers.isEmpty && self.clock.phase == .rest { self.show() }
         }
         NSEvent.addLocalMonitorForEvents(matching:[.keyDown,.keyUp,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { e in
             guard !self.covers.isEmpty else { return e }
@@ -76,11 +77,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func show() {
+        clock.escape(now,down:false)
         covers.forEach { $0.orderOut(nil) }
         covers.removeAll()
         menu.cancelTracking()
         for screen in NSScreen.screens {
             let w = Cover(contentRect:screen.frame,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+            w.setFrame(screen.frame,display:false)
             w.hidesOnDeactivate = false
             w.level = .screenSaver
             w.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.stationary,.ignoresCycle]
@@ -110,7 +113,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         covers.first?.makeKeyAndOrderFront(nil)
-        for w in covers { w.setFrame(w.screen?.frame ?? w.frame, display:true) }
+
     }
 
     func hide() {
@@ -190,12 +193,13 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             _ = add(tr("1시간 일시정지","Pause for 1 hour"),"pause")
         }
         menu.addItem(.separator())
-        for (title,key,values,unit) in [(tr("작업 간격","Work interval"),"work",[1,10,15,20,25,30,45,60],tr("분"," min")),
+        for (title,key,values,unit) in [(tr("자리 비움 기준","Idle threshold"),"idleLimit",[1,3,5,10,15],tr("분"," min")),
+                                       (tr("작업 간격","Work interval"),"work",[1,10,15,20,25,30,45,60],tr("분"," min")),
                                        (tr("휴식 시간","Break duration"),"rest",[10,20,30,45,60,90],tr("초"," sec"))] {
             let sub = NSMenu()
             add(title).submenu = sub
             for value in values {
-                let n = key == "work" ? value*60 : value
+                let n = key == "rest" ? value : value*60
                 _ = add("\(value)"+unit,"\(key):\(n)",prefs.integer(forKey:key)==n,sub)
             }
         }
@@ -235,7 +239,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if parts[0] == "work" {
                 clock.work = n
                 if clock.phase == .work { clock.start(now) }
-            } else { clock.rest = n }
+            } else if parts[0] == "idleLimit" { clock.idleLimit = n }
+            else { clock.rest = n }
         }
         update()
     }
