@@ -8,6 +8,7 @@ func tr(_ ko: String, _ en: String) -> String {
 
 class Cover: NSPanel {
     override var canBecomeKey: Bool { true }
+    let face = NSImageView()
     let snooze = NSButton()
     let count = NSTextField(labelWithString: "")
     override func keyDown(with event: NSEvent) {}
@@ -32,7 +33,14 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     var covers = [Cover]()
     var blockers = Set<String>()
     var timer: Timer?
-    var currentIcon = ""
+    var eyeTimer: Timer?
+    var eyeFrame = -2
+    var lastPhase: BreakClock.Phase?
+    var coverImage: NSImage?
+    var menuSize: CGFloat {
+        let size = prefs.integer(forKey:"menuSize")
+        return [16,18,22].contains(size) ? CGFloat(size) : 16
+    }
     var dayBoundary = Date.distantPast
     var timeLabel = ""
     let version = Bundle.main.object(forInfoDictionaryKey: "NGSVersion") as? String ?? "dev"
@@ -144,7 +152,12 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             w.snooze.bezelStyle = .rounded
             w.snooze.target = self
             w.snooze.action = #selector(snoozeBreak)
-            let stack = NSStackView(views:[w.count,prompt,hint,w.snooze])
+            let side = min(128, max(32, screen.frame.height - 340))
+            w.face.widthAnchor.constraint(equalToConstant:side).isActive = true
+            w.face.heightAnchor.constraint(equalToConstant:side).isActive = true
+            w.face.imageScaling = .scaleProportionallyUpOrDown
+            w.face.image = coverImage
+            let stack = NSStackView(views:[w.face,w.count,prompt,hint,w.snooze])
             stack.orientation = .vertical
             stack.alignment = .centerX
             stack.spacing = 20
@@ -223,11 +236,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
                 w.count.stringValue = String(left)
             }
         } else { hide() }
-        let icon = clock.phase == .paused ? "pause.circle" : clock.phase == .rest || warn ? "eye.slash" : "eye"
-        if currentIcon != icon {
-            currentIcon = icon
-            bar.button?.image = NSImage(systemSymbolName:icon,accessibilityDescription:icon)
-        }
+        updateEyes()
         let timerText = String(format:"%02d:%02d",left/60,left%60)
         timeLabel = " " + timerText
         let title = clock.phase == .away || prefs.bool(forKey:"iconOnly") ? "" : timeLabel
@@ -280,6 +289,11 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         _ = add(tr("자리 비움 감지","Detect inactivity"),"idle",prefs.bool(forKey:"idle"))
         _ = add(tr("Esc 5초 길게 누르기","Require 5-second Esc hold"),"strict",clock.strict)
         _ = add(tr("휴식 종료 효과음","Play sound after break"),"sound",prefs.bool(forKey:"sound"))
+        let sizes = NSMenu()
+        add(tr("메뉴 막대 아이콘 크기","Menu bar icon size")).submenu = sizes
+        for side in [16,18,22] {
+            _ = add("\(side) pt","menuSize:\(side)",menuSize == CGFloat(side),sizes)
+        }
         _ = add(tr("메뉴 막대에 아이콘만 표시","Show icon only"),"iconOnly",prefs.bool(forKey:"iconOnly"))
         _ = add(tr("로그인 시 실행","Launch at login"),"login",SMAppService.mainApp.status == .enabled)
         menu.addItem(.separator())
@@ -307,9 +321,10 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
         case "automatic":
             updates?.updater.automaticallyChecksForUpdates.toggle()
         case "reset":
-            for key in ["work","rest","idle","idleLimit","alert","strict","sound","iconOnly"] {
+            for key in ["work","rest","idle","idleLimit","alert","strict","sound","iconOnly","menuSize"] {
                 prefs.removeObject(forKey:key)
             }
+            eyeFrame = -2
             clock = BreakClock()
             clock.start(now)
         case "login":
@@ -329,7 +344,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             let parts = key.split(separator:":")
             guard parts.count == 2, let n = Int(parts[1]) else { return }
             prefs.set(n,forKey:String(parts[0]))
-            if parts[0] == "work" {
+            if parts[0] == "menuSize" { eyeFrame = -2 }
+            else if parts[0] == "work" {
                 clock.work = n
                 if clock.phase == .work { clock.start(now) }
             } else if parts[0] == "idleLimit" { clock.idleLimit = n }

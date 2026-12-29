@@ -7,6 +7,15 @@ cat >> .build/smoke/main.swift <<'SWIFT'
 DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     delegate.menuNeedsUpdate(delegate.menu)
     precondition(delegate.menu.numberOfItems > 8)
+    for (ratio,value) in [(1.0,1.0),(0.75,0.82),(0.5,0.66),(0.25,0.36),(0.05,0.14),(0.0,0.08)] {
+        precondition(abs(MenuEyes.openness(ratio)-value) < 0.00001)
+    }
+    for size in [16,18,22,16] {
+        let selection = NSMenuItem()
+        selection.representedObject = "menuSize:\(size)"
+        delegate.action(selection)
+        precondition(delegate.bar.button?.image?.size.width == CGFloat(size))
+    }
     delegate.clock.rest = 2
     delegate.clock.start(delegate.now,.rest)
     delegate.update()
@@ -16,7 +25,7 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1) {
 DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
     if let path = ProcessInfo.processInfo.environment["PREVIEW"] {
         let root = delegate.covers[0].contentView!
-        let rect = NSRect(x:root.bounds.midX-310,y:root.bounds.midY-150,width:620,height:300)
+        let rect = NSRect(x:root.bounds.midX-310,y:root.bounds.midY-228,width:620,height:456)
         let image = root.bitmapImageRepForCachingDisplay(in:rect)!
         root.cacheDisplay(in:rect,to:image)
         NSGraphicsContext.saveGraphicsState()
@@ -26,12 +35,14 @@ DispatchQueue.main.asyncAfter(deadline:.now()+1.6) {
         NSGraphicsContext.restoreGraphicsState()
         try! image.representation(using:.png,properties:[:])!.write(to: URL(fileURLWithPath:path))
     }
+    precondition(delegate.eyeFrame == 0 && delegate.covers.allSatisfy { $0.face.image != nil })
     print("Visible and key:",delegate.covers.map { ($0.isVisible,$0.isKeyWindow) })
     if !delegate.covers.allSatisfy({ $0.isVisible }) || delegate.covers.first?.isKeyWindow != true { exit(2) }
 }
-DispatchQueue.main.asyncAfter(deadline:.now()+3.6) {
+DispatchQueue.main.asyncAfter(deadline:.now()+4.9) {
     precondition(delegate.covers.isEmpty && delegate.clock.completed == 1)
-    print("Automatic return passed")
+    precondition(delegate.eyeTimer == nil && delegate.eyeFrame == 24)
+    print("Menu sizes, closed eyes and wake animation passed")
     let center = NotificationCenter()
     let sleep = Notification.Name("testSleep")
     let wake = Notification.Name("testWake")
@@ -78,7 +89,7 @@ DispatchQueue.main.asyncAfter(deadline:.now()+3.6) {
 app.run()
 SWIFT
 source scripts/sparkle.sh
-swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker "$sparkle" -import-objc-header Sources/Idle.h Sources/Clock.swift .build/smoke/main.swift -o .build/smoke/check
+swiftc -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker "$sparkle" -import-objc-header Sources/Idle.h Sources/Clock.swift Sources/MenuEyes.swift .build/smoke/main.swift -o .build/smoke/check
 .build/smoke/check &
 pid=$!
 sleep 0.8
