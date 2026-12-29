@@ -45,7 +45,7 @@ for scale in [1,2] {
         try render(".build/Eye.iconset/icon_\(size)x\(size)\(suffix).png",size,size,scale) {
             let side = CGFloat(size)
             let inset = side * 0.05
-            MenuEyes.image(0, size:side).draw(in:NSRect(x:0,y:0,width:side,height:side).insetBy(dx:inset,dy:inset))
+            MenuEyes.image(1, size:side).draw(in:NSRect(x:0,y:0,width:side,height:side).insetBy(dx:inset,dy:inset))
         }
     }
 }
