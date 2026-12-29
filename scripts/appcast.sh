@@ -5,11 +5,11 @@ source scripts/sparkle.sh
 version=${1:?Expected stable version}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 dir=$(mktemp -d "$PWD/.build/feed.XXXXXX")
-cp .build/NoonGgamSwi.dmg "$dir/"
+cp .build/NoonGgamSi.dmg "$dir/"
 if [[ -f "notes/$version.html" ]]; then
-    cp "notes/$version.html" "$dir/NoonGgamSwi.html"
+    cp "notes/$version.html" "$dir/NoonGgamSi.html"
 fi
-args=(--maximum-deltas 0 --embed-release-notes --download-url-prefix "https://github.com/gwondoo/NoonGgamSwi/releases/download/v$version/" "$dir")
+args=(--maximum-deltas 0 --embed-release-notes --download-url-prefix "https://github.com/gwondoo/NoonGgamSi/releases/download/v$version/" "$dir")
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     printf '%s' "${SPARKLE_PRIVATE_KEY:?}" | env -u SPARKLE_PRIVATE_KEY "$sparkle/bin/generate_appcast" --ed-key-file - "${args[@]}"
 else

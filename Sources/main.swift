@@ -46,10 +46,10 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
     var dayBoundary = Date.distantPast
     var timeLabel = ""
     let version = Bundle.main.object(forInfoDictionaryKey: "NGSVersion") as? String ?? "dev"
-    let project = "https://github.com/gwondoo/NoonGgamSwi"
+    let project = "https://github.com/gwondoo/NoonGgamSi"
     let prompts = [tr("잠시 먼 곳을 바라보세요.","Look into the distance."),
                    tr("잠깐 눈을 감아 보세요.","Close your eyes for a moment."),
-                   tr("지금은 눈깜쉬 시간이에요.","Give your eyes a little rest.")]
+                   tr("화면에서 잠시 눈을 떼세요.","Look away from the screen for a moment.")]
     var promptIndex = 0
     var now: Double { ProcessInfo.processInfo.systemUptime }
     var warning = NSPanel(contentRect: NSRect(x: 0,y: 0,width: 310,height: 56),
@@ -106,7 +106,7 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             }
             return nil
         }
-        let text = NSTextField(labelWithString:tr("잠시 후 눈깜쉬 시간이에요","Your break starts soon"))
+        let text = NSTextField(labelWithString:tr("곧 화면이 어두워져요","Your screen will dim soon"))
         text.frame = NSRect(x:0,y:18,width:310,height:20)
         text.alignment = .center
         warning.contentView?.addSubview(text)
@@ -343,8 +343,8 @@ class App: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDrive
             _ = add(tr("자동 업데이트 확인","Automatically check for updates"),"automatic",updater.automaticallyChecksForUpdates)
         }
         _ = add(tr("업데이트 확인…","Check for updates…"),"updates")
-        _ = add(tr("눈깜쉬 정보","About NoonGgamSwi") + " · " + version,"about")
-        _ = add(tr("눈깜쉬 종료","Quit NoonGgamSwi"),"quit")
+        _ = add(tr("눈깜시 정보","About NoonGgamSi") + " · " + version,"about")
+        _ = add(tr("눈깜시 종료","Quit NoonGgamSi"),"quit")
     }
 
     @objc func action(_ sender:NSMenuItem) {

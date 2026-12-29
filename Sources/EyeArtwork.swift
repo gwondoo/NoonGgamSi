@@ -51,7 +51,7 @@ enum MenuEyes {
             return true
         }
         image.isTemplate = false
-        image.accessibilityDescription = "NoonGgamSwi"
+        image.accessibilityDescription = "NoonGgamSi"
         return image
     }
 }

@@ -8,7 +8,7 @@ permissions:
 concurrency: release-${{ github.ref }}
 jobs:
   build:
-    if: github.repository == 'gwondoo/NoonGgamSwi'
+    if: github.repository == 'gwondoo/NoonGgamSi'
     runs-on: macos-15
     timeout-minutes: 30
     permissions:
@@ -32,7 +32,7 @@ jobs:
           fi
           bash scripts/build.sh
           cd .build
-          shasum -a 256 -c NoonGgamSwi.dmg.sha256
+          shasum -a 256 -c NoonGgamSi.dmg.sha256
       - name: Sign stable update and feed
         if: github.event_name == 'push' && !contains(github.ref_name, '-')
         env:
@@ -47,21 +47,24 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             options+=(--prerelease)
           else
-            options+=(.build/appcast.xml)
+            # Keep previously shared latest-download links working.
+            cp .build/NoonGgamSi.dmg .build/NoonGgamSwi.dmg
+            (cd .build && shasum -a 256 NoonGgamSwi.dmg > NoonGgamSwi.dmg.sha256)
+            options+=(.build/appcast.xml .build/NoonGgamSwi.dmg .build/NoonGgamSwi.dmg.sha256)
           fi
           gh release create "$GITHUB_REF_NAME" "${options[@]}" \
             --title "$GITHUB_REF_NAME" \
             --notes-file scripts/release.md \
-            .build/NoonGgamSwi.dmg .build/NoonGgamSwi.dmg.sha256
+            .build/NoonGgamSi.dmg .build/NoonGgamSi.dmg.sha256
       - name: Verify published stable assets without credentials
         if: github.event_name == 'push' && !contains(github.ref_name, '-')
         run: |
           dest=$(mktemp -d)
-          for asset in appcast.xml NoonGgamSwi.dmg NoonGgamSwi.dmg.sha256; do
+          for asset in appcast.xml NoonGgamSwi.dmg NoonGgamSwi.dmg.sha256 NoonGgamSi.dmg NoonGgamSi.dmg.sha256; do
             curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
               "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$asset" \
               --output "$dest/$asset"
             cmp ".build/$asset" "$dest/$asset"
           done
-          (cd "$dest" && shasum -a 256 -c NoonGgamSwi.dmg.sha256)
+          (cd "$dest" && shasum -a 256 -c NoonGgamSi.dmg.sha256)
           swift scripts/verify-feed.swift "$dest" .build/ReleaseInfo.plist

@@ -1,11 +1,11 @@
 ---
 name: 오류 제보 / Bug report
-about: 눈깜쉬 동작 문제를 알려주세요 / Report unexpected behavior
+about: 눈깜시 동작 문제를 알려주세요 / Report unexpected behavior
 title: "[Bug] "
 ---
 
 ### 환경 / Environment
-- 눈깜쉬 버전 / App version
+- 눈깜시 버전 / App version
 - macOS 버전 및 칩 / macOS and chip
 - 화면 수와 전체 화면 여부 / Displays and full-screen mode
 

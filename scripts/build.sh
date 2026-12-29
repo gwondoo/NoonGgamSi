@@ -5,8 +5,8 @@ source scripts/sparkle.sh
 mkdir -p .build
 swiftc Sources/Clock.swift Tests/main.swift -o .build/tests
 .build/tests
-name=NoonGgamSwi
-version=${VERSION:-1.2.4}
+name=NoonGgamSi
+version=${VERSION:-1.3.0}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 release=${RELEASE_VERSION:-$version}
 build=$version
@@ -31,7 +31,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>NGSVersion</key><string>$release</string>
 <key>CFBundleVersion</key><string>$build</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
-<key>SUFeedURL</key><string>https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/appcast.xml</string>
+<key>SUFeedURL</key><string>https://github.com/gwondoo/NoonGgamSi/releases/latest/download/appcast.xml</string>
 <key>SUPublicEDKey</key><string>5ckjSNyhJIHd4JJNyI64ez4jj3u63eDLmRJiMBHM5lg=</string>
 <key>SUEnableAutomaticChecks</key><true/>
 <key>SUScheduledCheckInterval</key><integer>86400</integer>

@@ -1,18 +1,20 @@
-# 눈깜쉬 · NoonGgamSwi
+# 눈깜시 · NoonGgamSi
+
+눈깜시는 ‘눈 감는 시간’을 줄인 이름이에요.
 
 **20분마다, 20초만.** Mac 메뉴 막대에서 작동하는 무료 눈 휴식 타이머입니다. 휴식 시간이 되면 연결된 화면을 어둡게 하고, 시간이 끝나면 자동으로 작업 화면으로 돌아갑니다.
 
-[DMG 다운로드](https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/NoonGgamSwi.dmg) · [최신 릴리스와 설치 방법](https://github.com/gwondoo/NoonGgamSwi/releases) · [문제 제보](https://github.com/gwondoo/NoonGgamSwi/issues/new/choose)
+[DMG 다운로드](https://github.com/gwondoo/NoonGgamSi/releases/latest/download/NoonGgamSi.dmg) · [최신 릴리스와 설치 방법](https://github.com/gwondoo/NoonGgamSi/releases) · [문제 제보](https://github.com/gwondoo/NoonGgamSi/issues/new/choose)
 
 ![휴식이 끝나기 직전 눈이 열리는 모습과 건너뛰기·미루기 단축키](assets/break.png)
 
 ## 시작하기
 
-1. macOS 13 이상에서 **NoonGgamSwi.dmg**를 열고 눈깜쉬를 응용 프로그램으로 옮깁니다. 기존 사용자는 [업데이트 방법](#업데이트)을 확인하세요.
+1. macOS 13 이상에서 **NoonGgamSi.dmg**를 열고 눈깜시를 응용 프로그램으로 옮깁니다. 기존 사용자는 [업데이트 방법](#업데이트)을 확인하세요.
 2. 응용 프로그램에서 실행한 뒤 메뉴 막대의 눈 아이콘을 누릅니다. **지금 휴식하기**로 바로 체험할 수 있습니다.
 3. Developer ID 서명과 Apple 공증이 없는 무료 배포판입니다. 실행이 차단되면 [설치 안내](scripts/release.md)를 확인하세요.
 
-![눈깜쉬 첫 실행 안내 — 완료 → 시스템 설정 → 개인정보 보호 및 보안 → 눈깜쉬 옆 그래도 열기 → 인증 후 열기](assets/first-launch.png)
+![눈깜시 첫 실행 안내 — 완료 → 시스템 설정 → 개인정보 보호 및 보안 → 눈깜시 옆 그래도 열기 → 인증 후 열기](assets/first-launch-si.png)
 
 ## 휴식 조절하기
 
@@ -40,7 +42,9 @@ Apple Silicon과 Intel 실행 파일을 함께 제공합니다. 실기 테스트
 
 ## 업데이트
 
-**v1.0.0 사용자는 [최신 DMG](https://github.com/gwondoo/NoonGgamSwi/releases/latest/download/NoonGgamSwi.dmg)를 한 번 직접 설치해 주세요.** 기존 앱을 종료하고 응용 프로그램 폴더에서 교체하면 설정과 통계가 유지됩니다.
+v1.3.0부터 눈깜쉬가 **눈깜시**로 바뀌었습니다. 기존 사용자는 앱 안에서 업데이트하세요. Finder에 이전 파일명이 남아도 앱을 추가로 설치할 필요는 없습니다.
+
+**v1.0.0 사용자는 [최신 DMG](https://github.com/gwondoo/NoonGgamSi/releases/latest/download/NoonGgamSi.dmg)를 한 번 직접 설치해 주세요.** 기존 앱을 종료하고 기존 앱을 다른 폴더로 옮긴 뒤 새 앱을 설치하면 설정과 통계가 유지됩니다.
 
 v1.1.0부터 메뉴 막대에서 **업데이트 확인…**을 누르면 새 정식 버전을 앱 안에서 설치하고 재실행할 수 있습니다. **자동 업데이트 확인**을 꺼도 수동 확인은 가능합니다. 자동 알림은 휴식이 끝날 때까지 미룹니다. Sparkle의 업데이트 서명은 Apple의 공증과 별개입니다.
 
@@ -52,7 +56,7 @@ From 1.1.0, Sparkle checks stable releases on launch and daily. Turn off automat
 
 ## Build
 
-On macOS with Swift, Xcode Command Line Tools and Python 3.11+ or uv, run `bash scripts/build.sh`. The script runs the clock tests and creates `.build/NoonGgamSwi.dmg`. The optional `bash scripts/smoke.sh` test briefly covers all connected displays.
+On macOS with Swift, Xcode Command Line Tools and Python 3.11+ or uv, run `bash scripts/build.sh`. The script runs the clock tests and creates `.build/NoonGgamSi.dmg`. The optional `bash scripts/smoke.sh` test briefly covers all connected displays.
 
 ## License
 

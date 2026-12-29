@@ -24,7 +24,7 @@ func label(_ s: String, _ y: CGFloat, _ size: CGFloat, _ weight: NSFont.Weight, 
 for scale in [1,2] {
     try render(".build/install" + (scale == 2 ? "@2x" : "") + ".png",660,408,scale) {
         NSGradient(starting: mint, ending: .white)!.draw(in: NSMakeRect(0,0,660,408),angle: -90)
-        label("눈깜쉬",342,32,.bold,ink)
+        label("눈깜시",342,32,.bold,ink)
         label("20분마다, 20초만.   ·   A little rest for your eyes.",312,15,.medium,teal)
         let arrow = NSBezierPath()
         arrow.move(to:NSPoint(x:283,y:208))
@@ -37,8 +37,8 @@ for scale in [1,2] {
         arrow.lineCapStyle = .round
         teal.setStroke()
         arrow.stroke()
-        label("눈깜쉬를 오른쪽 응용 프로그램 폴더로 드래그하세요",60,18,.semibold,ink)
-        label("Drag NoonGgamSwi into Applications",34,15,.medium,teal)
+        label("눈깜시를 오른쪽 응용 프로그램 폴더로 드래그하세요",60,18,.semibold,ink)
+        label("Drag NoonGgamSi into Applications",34,15,.medium,teal)
     }
     for size in [16,32,128,256,512] {
         let suffix = scale == 2 ? "@2x" : ""

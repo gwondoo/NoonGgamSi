@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p .build/smoke
-sed -e '/^app.run()/d' -e 's/let prefs = UserDefaults.standard/let prefs = UserDefaults(suiteName:"NoonGgamSwiSmoke")!/' Sources/main.swift > .build/smoke/main.swift
+sed -e '/^app.run()/d' -e 's/let prefs = UserDefaults.standard/let prefs = UserDefaults(suiteName:"NoonGgamSiSmoke")!/' Sources/main.swift > .build/smoke/main.swift
 cat >> .build/smoke/main.swift <<'SWIFT'
 DispatchQueue.main.asyncAfter(deadline:.now()+1) {
     delegate.menuNeedsUpdate(delegate.menu)
